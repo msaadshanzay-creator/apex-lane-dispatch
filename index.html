@@ -1027,23 +1027,65 @@
       updateCalc();
     })();
 
-    // Blog Category Filter on Homepage
+    // Auto-Load Latest n8n SEO Posts from blog/posts.json + Category Filter
     (function() {
+      const grid = document.getElementById('blogGrid');
       const buttons = document.querySelectorAll('.blog-filter-btn');
-      const cards = document.querySelectorAll('.blog-card');
+      let activeFilter = 'all';
+
+      const escHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const badgeClass = (catKey) => {
+        if (catKey === 'texas-lanes') return 'bg-emerald-500/15 text-emerald-400';
+        if (catKey === 'rates') return 'bg-sky-500/15 text-sky-400';
+        return 'bg-amberbrand-500/15 text-amberbrand-400';
+      };
+
+      function applyFilter() {
+        document.querySelectorAll('#blogGrid .blog-card').forEach((card) => {
+          const cat = card.getAttribute('data-category');
+          card.classList.toggle('hidden', activeFilter !== 'all' && cat !== activeFilter);
+        });
+      }
+
       buttons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const filter = btn.getAttribute('data-blog-filter');
+          activeFilter = btn.getAttribute('data-blog-filter');
           buttons.forEach((b) => {
             b.className = 'blog-filter-btn rounded-full border border-slate-700 bg-navy-900 px-4 py-1.5 text-xs font-semibold text-slate-300 hover:border-amberbrand-400';
           });
           btn.className = 'blog-filter-btn rounded-full bg-amberbrand-500 px-4 py-1.5 text-xs font-bold text-navy-950';
-          cards.forEach((card) => {
-            const cat = card.getAttribute('data-category');
-            card.classList.toggle('hidden', filter !== 'all' && cat !== filter);
-          });
+          applyFilter();
         });
       });
+
+      if (grid) {
+        fetch('blog/posts.json?t=' + Math.floor(Date.now() / 60000))
+          .then((r) => (r.ok ? r.json() : null))
+          .then((data) => {
+            if (!data || !Array.isArray(data.posts) || !data.posts.length) return;
+            const latest = data.posts.slice(0, 6);
+            grid.innerHTML = latest.map((p) => `
+              <article data-category="${escHtml(p.catKey || 'dispatch-tips')}" class="blog-card flex flex-col justify-between rounded-2xl border border-slate-800 bg-navy-900 p-6 transition hover:border-amberbrand-500/50">
+                <div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="rounded-md px-2.5 py-1 font-semibold ${badgeClass(p.catKey)}">${escHtml(p.category || 'Texas Dispatch')}</span>
+                    <time datetime="${escHtml(p.date)}" class="text-slate-400">${escHtml(p.dateDisplay || p.date)}</time>
+                  </div>
+                  <h3 class="mt-4 text-lg font-bold text-white leading-snug">
+                    <a href="${escHtml(p.url)}" class="hover:text-amberbrand-400">${escHtml(p.title)}</a>
+                  </h3>
+                  <p class="mt-2.5 text-sm text-slate-300">${escHtml(p.excerpt)}</p>
+                </div>
+                <a href="${escHtml(p.url)}" class="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-amberbrand-400 hover:text-amberbrand-300">
+                  Read Full Guide <i data-lucide="arrow-right" class="h-4 w-4"></i>
+                </a>
+              </article>
+            `).join('');
+            if (window.lucide) window.lucide.createIcons();
+            applyFilter();
+          })
+          .catch(() => {});
+      }
     })();
 
     // Onboarding Form Handler (mailto fallback + instant UX confirmation)
