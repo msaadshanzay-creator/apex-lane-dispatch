@@ -1,0 +1,2099 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>Apex Lane Dispatch — Earbuds AI Call Master v3.1 (50 Dials → 5 Received → 1 Mature Lead)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#070C17', 900: '#0B1324', 800: '#121E36', 700: '#1B2B4B' },
+            amberbrand: { 400: '#FBBF24', 500: '#F59E0B', 600: '#D97706' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .meter-bar { transition: width 75ms linear; }
+    .pulse-ring { animation: pulseRing 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-navy-950 font-sans text-slate-100 antialiased selection:bg-amberbrand-500 selection:text-navy-950">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Secure Context Warning Banner (Shown only if opened via file:// where Chrome blocks Tab Audio) -->
+  <div id="secureCtxBanner" class="hidden border-b border-rose-500/50 bg-rose-950/90 px-4 py-2.5 text-xs text-rose-100">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+      <p>
+        <strong class="text-rose-300">Earbuds Tab Audio Note:</strong> Aap ne yeh file seedha <code class="rounded bg-black/40 px-1.5 py-0.5">file://</code> se kholi hai. Chrome mein <strong>Earbuds Tab Audio Capture</strong> ke liye sath di gayi <strong>Start_Apex_Call_Bot.bat</strong> file double-click karein taake yeh <code class="rounded bg-black/40 px-1.5 py-0.5">http://localhost:8090</code> par khule!
+      </p>
+      <button id="dismissSecureBannerBtn" type="button" class="rounded-lg border border-rose-400/40 px-2.5 py-1 text-[11px] font-bold hover:bg-rose-900">OK</button>
+    </div>
+  </div>
+
+  <!-- Daily CSV Reminder Banner -->
+  <div id="dailyCsvBanner" class="hidden border-b border-amberbrand-500/40 bg-gradient-to-r from-amberbrand-500/20 via-navy-900 to-amberbrand-500/15 px-4 py-2">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amberbrand-500 text-navy-950">
+          <i data-lucide="bell-ring" class="h-4 w-4"></i>
+        </span>
+        <p class="font-semibold text-amberbrand-400">
+          AI Master Reminder: <span class="font-medium text-slate-100">Saad bhai, aaj ki fresh Texas/US CSV list upload karein aur 1-in-5 Sprint shuru karein!</span>
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="bannerUploadBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-amberbrand-500 px-3 py-1.5 text-xs font-bold text-navy-950 hover:bg-amberbrand-400">
+          <i data-lucide="upload" class="h-3.5 w-3.5"></i> Upload CSV
+        </button>
+        <button id="dismissBannerBtn" type="button" class="rounded-lg border border-slate-700 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white">
+          <i data-lucide="x" class="h-3.5 w-3.5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <input id="globalCsvInput" type="file" accept=".csv,text/csv" class="hidden" />
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-navy-950/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-amberbrand-500 text-navy-950 font-black shadow-lg shadow-amberbrand-500/20">A</span>
+        <div>
+          <h1 class="text-sm font-extrabold tracking-tight text-white sm:text-base">
+            APEX LANE <span class="text-amberbrand-400">EARBUDS CALL MASTER v3.1</span>
+          </h1>
+          <p class="text-[11px] text-slate-400">KrispCall Tab Audio &bull; 50 Dials = 5 Received = 1 Mature Lead &bull; AI Mentor &bull; +1 (409) 916-7850</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-navy-900 px-3 py-1 text-xs font-medium text-slate-300">
+          <span id="connDot" class="h-2 w-2 rounded-full bg-amberbrand-400"></span>
+          <span id="connText">Checking AI...</span>
+        </span>
+        <button id="tabBtnCall" type="button" class="tab-btn rounded-xl bg-amberbrand-500 px-3 py-1.5 text-xs font-bold text-navy-950">Live Earbuds Co-Pilot</button>
+        <button id="tabBtnQueue" type="button" class="tab-btn rounded-xl border border-slate-700 bg-navy-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amberbrand-400">CSV Queue &amp; Policy</button>
+        <button id="tabBtnMentor" type="button" class="tab-btn rounded-xl border border-slate-700 bg-navy-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amberbrand-400">Employee Mentor &amp; Audits</button>
+        <button id="tabBtnSettings" type="button" class="tab-btn rounded-xl border border-slate-700 bg-navy-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amberbrand-400">Settings</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1-in-5 RECEIVED CALL CONVERSION + 4-TRUCK TARGET KPI BAR -->
+  <section class="border-b border-slate-800/80 bg-navy-900/60">
+    <div class="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-3 sm:px-6 lg:grid-cols-5">
+      <!-- KPI 1: 1-in-5 Sprint Target -->
+      <div class="rounded-xl border border-emerald-500/40 bg-navy-950/90 p-3 lg:col-span-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">1 Mature Lead / 5 Received Calls (50 Dials)</span>
+          <span id="kpiConvRateBadge" class="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Rate: 0% (Goal 20%)</span>
+        </div>
+        <div class="mt-1.5 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-base font-extrabold text-white">
+              <span id="kpiReceived">0</span> <span class="text-xs font-medium text-slate-400">Received</span>
+              <span class="mx-1.5 text-slate-600">&rarr;</span>
+              <span id="kpiMatureToday" class="text-emerald-400">0</span> <span class="text-xs font-medium text-slate-400">Mature Leads</span>
+            </p>
+            <p id="sprintHintText" class="text-[11px] text-slate-400">Funnel: 50 Dials → 5 Received → 1 Mature Lead</p>
+          </div>
+          <!-- 5-Call Visual Sprint Dots -->
+          <div id="sprintDots" class="flex items-center gap-1.5" title="Current 5 Received Calls Sprint"></div>
+        </div>
+      </div>
+
+      <!-- KPI 2: Mature Leads -->
+      <div class="rounded-xl border border-slate-800 bg-navy-950/90 p-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amberbrand-400">Mature Leads</span>
+          <i data-lucide="flame" class="h-3.5 w-3.5 text-amberbrand-400"></i>
+        </div>
+        <p class="mt-1 text-base font-extrabold text-white"><span id="kpiMature">0</span> <span class="text-xs font-medium text-slate-400">Pipeline</span></p>
+        <p class="mt-1 text-[11px] text-slate-400">Listened, Hot, or Callback</p>
+      </div>
+
+      <!-- KPI 3: Month 1 Trucks -->
+      <div class="rounded-xl border border-slate-800 bg-navy-950/90 p-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Month 1 Trucks</span>
+          <div class="flex items-center gap-1">
+            <button id="truckMinusBtn" type="button" class="flex h-5 w-5 items-center justify-center rounded border border-slate-700 bg-navy-900 text-xs font-bold text-slate-300 hover:text-white">-</button>
+            <button id="truckPlusBtn" type="button" class="flex h-5 w-5 items-center justify-center rounded border border-slate-700 bg-navy-900 text-xs font-bold text-slate-300 hover:border-emerald-400 hover:text-white">+</button>
+          </div>
+        </div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <p class="text-base font-extrabold text-white"><span id="kpiTrucks">0</span> / 4</p>
+          <span id="kpiTruckPct" class="text-[11px] font-bold text-sky-400">0%</span>
+        </div>
+        <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-navy-800">
+          <div id="kpiTruckBar" class="h-full rounded-full bg-gradient-to-r from-amberbrand-500 to-emerald-400" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- KPI 4: Total Dials & Follow-ups -->
+      <div class="rounded-xl border border-slate-800 bg-navy-950/90 p-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400">Dials / Retries</span>
+          <i data-lucide="phone-outgoing" class="h-3.5 w-3.5 text-purple-400"></i>
+        </div>
+        <p class="mt-1 text-base font-extrabold text-white"><span id="kpiCalls">0</span> <span class="text-xs font-medium text-slate-400">Dials</span> &bull; <span id="kpiFollowUps" class="text-purple-300">0</span> <span class="text-xs font-medium text-slate-400">Due</span></p>
+        <p class="mt-1 text-[11px] text-slate-400">Avg Mentor Score: <strong id="kpiAvgScore" class="text-white">--</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: LIVE EARBUDS CALL CO-PILOT                         -->
+    <!-- ========================================================= -->
+    <section id="tabCall" class="space-y-5">
+
+      <!-- ACTIVE LEAD + ANTI-HANGUP 7-SECOND OPENER CARD -->
+      <div class="rounded-2xl border border-amberbrand-500/35 bg-gradient-to-br from-navy-900 via-navy-900 to-navy-800/90 p-5 shadow-xl">
+        <div id="noLeadState" class="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <div class="flex items-center gap-3">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amberbrand-500/15 text-amberbrand-400">
+              <i data-lucide="file-spreadsheet" class="h-6 w-6"></i>
+            </div>
+            <div>
+              <h2 class="text-sm font-bold text-white sm:text-base">CSV Lead Queue Khali Hai</h2>
+              <p class="text-xs text-slate-400">Aaj ki CSV upload karein ya Sample Texas CSV load karein — har driver ke liye 7-Second Anti-Hangup Opener khud ban jayega.</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="quickUploadCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-amberbrand-500 px-4 py-2 text-xs font-bold text-navy-950 hover:bg-amberbrand-400">
+              <i data-lucide="upload" class="h-4 w-4"></i> Upload Daily CSV
+            </button>
+            <button id="quickSampleCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-navy-950 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-amberbrand-400">
+              <i data-lucide="sparkles" class="h-4 w-4 text-amberbrand-400"></i> Load Sample Texas CSV
+            </button>
+          </div>
+        </div>
+
+        <div id="activeLeadState" class="hidden space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="leadQueuePos" class="rounded-md bg-navy-950 px-2 py-0.5 text-[11px] font-bold text-slate-400">Lead 1 / 1</span>
+                <span id="leadEquipBadge" class="rounded-md bg-amberbrand-500/20 border border-amberbrand-500/40 px-2.5 py-0.5 text-xs font-bold text-amberbrand-400">Dry Van</span>
+                <span id="leadTrucksBadge" class="rounded-md bg-sky-500/15 border border-sky-500/30 px-2.5 py-0.5 text-xs font-semibold text-sky-300">1 Truck</span>
+                <span id="leadAttemptBadge" class="rounded-md bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-300">Attempt #0</span>
+                <span id="leadStatusBadge" class="rounded-md bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">New</span>
+              </div>
+              <h2 class="text-lg font-extrabold text-white sm:text-xl">
+                <span id="leadName">Mike Johnson</span>
+                <span class="font-medium text-slate-400">—</span>
+                <span id="leadCompany" class="text-amberbrand-400">Lone Star Freight LLC</span>
+              </h2>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300">
+                <a id="leadPhoneLink" href="tel:" class="inline-flex items-center gap-1.5 font-bold text-emerald-400 hover:underline">
+                  <i data-lucide="phone-call" class="h-3.5 w-3.5"></i>
+                  <span id="leadPhone">(409) 555-0192</span>
+                </a>
+                <button id="copyPhoneBtn" type="button" class="rounded border border-slate-700 bg-navy-950 px-2 py-0.5 text-[11px] text-slate-300 hover:border-emerald-400 hover:text-white">Copy # for KrispCall</button>
+                <span class="inline-flex items-center gap-1 text-slate-400"><i data-lucide="mail" class="h-3.5 w-3.5"></i> <span id="leadEmail">-</span></span>
+                <span class="inline-flex items-center gap-1 text-slate-400"><i data-lucide="shield-check" class="h-3.5 w-3.5"></i> MC: <strong id="leadMc" class="text-slate-200">-</strong></span>
+                <span class="inline-flex items-center gap-1 text-slate-400"><i data-lucide="map-pin" class="h-3.5 w-3.5"></i> <span id="leadState">-</span></span>
+              </div>
+              <p id="leadNotesLine" class="text-xs text-slate-400 italic"></p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button id="prevLeadBtn" type="button" class="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amberbrand-400">
+                <i data-lucide="chevron-left" class="h-4 w-4"></i> Prev
+              </button>
+              <button id="nextLeadBtn" type="button" class="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-3.5 py-2 text-xs font-bold text-navy-950 hover:bg-white">
+                Next Lead <i data-lucide="chevron-right" class="h-4 w-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- ANTI-HANGUP 7-SECOND PATTERN-INTERRUPT OPENER ENGINE -->
+          <div class="rounded-xl border border-emerald-500/35 bg-navy-950/95 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
+                  <i data-lucide="zap" class="h-3.5 w-3.5"></i>
+                  7-Second Anti-Hangup Opener (Call Kaatne Se Rokein!)
+                </span>
+                <div class="flex flex-wrap gap-1">
+                  <button data-opener="pattern" type="button" class="opener-style-btn rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-navy-950">1. Disarming Hook (Best)</button>
+                  <button data-opener="lane" type="button" class="opener-style-btn rounded-md border border-slate-700 bg-navy-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amberbrand-400">2. Texas Lane Hook</button>
+                  <button data-opener="curiosity" type="button" class="opener-style-btn rounded-md border border-slate-700 bg-navy-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amberbrand-400">3. Fast Status Check</button>
+                  <button data-opener="pain" type="button" class="opener-style-btn rounded-md border border-slate-700 bg-navy-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amberbrand-400">4. Anti-Cheap-Freight</button>
+                </div>
+              </div>
+              <button id="copyOpeningBtn" type="button" class="text-xs font-semibold text-amberbrand-400 hover:underline">Copy Opener</button>
+            </div>
+            <p id="tailoredOpeningText" class="mt-2.5 text-base font-bold leading-relaxed text-white"></p>
+            <p id="openerPsychologyTip" class="mt-1.5 text-[11px] text-sky-300"></p>
+          </div>
+
+          <!-- CALL OUTCOME BUTTONS (Separated into Received vs Unanswered for accurate 1-in-5 Math) -->
+          <div class="space-y-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400 mr-1">Received Call Result (Counts in 1/5):</span>
+              <button data-outcome="Client Closed" data-received="true" data-mature="true" type="button" class="outcome-btn rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-navy-950 hover:bg-emerald-400">Client Closed! (+Truck)</button>
+              <button data-outcome="Mature Lead / Hot" data-received="true" data-mature="true" type="button" class="outcome-btn rounded-xl bg-amberbrand-500 px-3 py-2 text-xs font-extrabold text-navy-950 hover:bg-amberbrand-400">Mature Lead! (+1 / 5)</button>
+              <button data-outcome="Callback" data-received="true" type="button" class="outcome-btn rounded-xl border border-sky-500/50 bg-sky-500/15 px-3 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/25">Callback (Parked Time)</button>
+              <button data-outcome="Hung Up Early" data-received="true" type="button" class="outcome-btn rounded-xl border border-rose-500/40 bg-rose-950/50 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-900/60">Hung Up &lt;15s</button>
+              <button data-outcome="Not Interested" data-received="true" type="button" class="outcome-btn rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs font-semibold text-slate-300 hover:border-rose-400">Not Interested</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-purple-400 mr-1">Not Received (Auto Follow-Up):</span>
+              <button data-outcome="No Answer" data-received="false" type="button" class="outcome-btn rounded-xl border border-purple-500/40 bg-navy-950 px-3 py-1.5 text-xs font-bold text-purple-300 hover:border-purple-400">No Answer (Auto Policy)</button>
+              <button data-outcome="Voicemail" data-received="false" type="button" class="outcome-btn rounded-xl border border-purple-500/40 bg-navy-950 px-3 py-1.5 text-xs font-bold text-purple-300 hover:border-purple-400">Voicemail (Auto Policy)</button>
+            </div>
+          </div>
+
+          <!-- Auto Follow-Up Policy Drawer -->
+          <div id="autoPolicyDrawer" class="hidden rounded-xl border border-purple-500/40 bg-purple-950/30 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="drawerPolicyTitle" class="text-xs font-bold text-purple-200">Auto Follow-Up Policy Triggered</span>
+              <button id="closePolicyDrawerBtn" type="button" class="text-xs text-slate-400 hover:text-white">Hide</button>
+            </div>
+            <p id="drawerPolicyMeta" class="mt-1 text-xs text-slate-300"></p>
+            <div class="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div class="rounded-lg border border-slate-700 bg-navy-950 p-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase text-amberbrand-400">Ready-to-Send SMS</span>
+                  <button id="copyDrawerSmsBtn" type="button" class="text-[11px] font-semibold text-emerald-400 hover:underline">Copy SMS</button>
+                </div>
+                <p id="drawerSmsText" class="mt-1 text-xs text-slate-200"></p>
+              </div>
+              <div class="rounded-lg border border-slate-700 bg-navy-950 p-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold uppercase text-sky-400">Voicemail / Email Hook</span>
+                  <button id="copyDrawerVmBtn" type="button" class="text-[11px] font-semibold text-emerald-400 hover:underline">Copy Script</button>
+                </div>
+                <p id="drawerVmText" class="mt-1 text-xs text-slate-200"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MAIN CO-PILOT GRID -->
+      <div class="grid gap-5 lg:grid-cols-12">
+
+        <!-- LEFT: EARBUDS AUDIO ENGINE + LIVE VOICE STRATEGY -->
+        <div class="space-y-4 lg:col-span-7">
+
+          <!-- EARBUDS AUDIO CAPTURE PANEL (SOLVES THE AIRPODS / EARBUDS PROBLEM) -->
+          <div class="rounded-2xl border border-emerald-500/40 bg-navy-900/90 p-5 shadow-lg">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-300">AirPods / Earbuds Fixed</span>
+                  <h2 class="text-base font-extrabold text-white">Live Trucker Voice Listener</h2>
+                </div>
+                <p class="mt-0.5 text-xs text-slate-400">Earbuds pehen kar KrispCall chalayein — bot seedha <strong>KrispCall Chrome Tab</strong> se trucker ki saaf awaz sun kar strategy banayega!</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="earbudsCaptureBtn" type="button" class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-navy-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400">
+                  <i data-lucide="headphones" class="h-4 w-4"></i>
+                  <span id="earbudsBtnLabel">Connect KrispCall Tab (Earbuds)</span>
+                </button>
+                <button id="micToggleBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-navy-950 px-3 py-2.5 text-xs font-semibold text-slate-200 hover:border-amberbrand-400" title="Backup if using speakerphone instead of earbuds">
+                  <i data-lucide="mic" class="h-3.5 w-3.5 text-amberbrand-400"></i>
+                  <span id="micBtnLabel">Mic Mode</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- LIVE AUDIO SIGNAL METER & CONTROLS -->
+            <div class="mt-4 rounded-xl border border-slate-800 bg-navy-950 p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                  <span id="audioLiveDot" class="h-2.5 w-2.5 rounded-full bg-slate-600"></span>
+                  <span id="audioStatusText" class="font-semibold text-slate-300">Disconnected — Upar green button daba kar KrispCall tab select karein + "Also share tab audio" tick karein.</span>
+                </div>
+                <span id="whisperStatusBadge" class="text-[11px] font-bold text-amberbrand-400"></span>
+              </div>
+
+              <!-- Live Volume Meter -->
+              <div class="flex items-center gap-3">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 w-24 shrink-0">Trucker Voice:</span>
+                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-navy-800">
+                  <div id="audioMeterBar" class="meter-bar h-full rounded-full bg-gradient-to-r from-emerald-500 via-amberbrand-400 to-rose-500" style="width: 0%"></div>
+                </div>
+                <button id="forceSendChunkBtn" type="button" class="hidden rounded-lg bg-amberbrand-500 px-2.5 py-1 text-[10px] font-extrabold text-navy-950 hover:bg-amberbrand-400">Reply Now</button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-4">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300">
+                    <input id="autoReplyToggle" type="checkbox" checked class="accent-emerald-500 h-3.5 w-3.5" />
+                    Auto Strategy on Trucker Pause
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer text-slate-300" title="Records Saad's voice via mic ONLY for the Post-Call AI Mentor scorecard">
+                    <input id="mentorMicToggle" type="checkbox" checked class="accent-sky-500 h-3.5 w-3.5" />
+                    Log Saad's Voice (For AI Mentor)
+                  </label>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span>Sensitivity:</span>
+                  <input id="vadThresholdSlider" type="range" min="5" max="45" value="14" class="w-20 accent-amber-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Trucker Input + Manual Override -->
+            <div class="mt-3.5">
+              <div class="flex items-center justify-between">
+                <label for="truckerInput" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Latest Trucker Voice Transcript (Auto-Captured or Type)</label>
+                <div class="flex items-center gap-2">
+                  <button id="newCallResetBtn" type="button" class="text-[11px] font-semibold text-sky-400 hover:underline">New Call / Clear Transcript</button>
+                </div>
+              </div>
+              <textarea id="truckerInput" rows="2" placeholder="Earbuds connected honge to trucker jo bolega yahan khud likha aayega... (Ya khud type kar ke Build Strategy dabayein)" class="mt-1.5 w-full rounded-xl border border-slate-700 bg-navy-950 p-3 text-sm text-white placeholder-slate-500 focus:border-amberbrand-400 focus:outline-none"></textarea>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span id="transcriptTurnCount" class="text-[11px] text-slate-400">Current Call Memory: 0 turns</span>
+                <div class="flex gap-2">
+                  <button id="auditCallNowBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 hover:bg-sky-500/25">
+                    <i data-lucide="award" class="h-3.5 w-3.5"></i> Grade &amp; Mentor This Call
+                  </button>
+                  <button id="askCallAiBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-amberbrand-500 px-4 py-1.5 text-xs font-extrabold text-navy-950 hover:bg-amberbrand-400">
+                    <i data-lucide="zap" class="h-3.5 w-3.5"></i> Build Strategy Now
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Genuine Severe Safety Alert (Rare) -->
+            <div id="safetyNoteBox" class="mt-3 hidden rounded-xl border border-rose-500/60 bg-rose-950/60 p-3">
+              <div class="flex items-start gap-2">
+                <i data-lucide="shield-alert" class="h-4 w-4 shrink-0 text-rose-400 mt-0.5"></i>
+                <p id="safetyNoteText" class="text-xs font-medium text-rose-100"></p>
+              </div>
+            </div>
+
+            <!-- LIVE CONVERSION STRATEGY & SPOKEN REPLY BOX -->
+            <div class="mt-4 rounded-xl border border-amberbrand-500/45 bg-navy-950 p-4 space-y-3">
+              <!-- Call Stage Progress Bar (Hook -> Discovery -> Value -> Close) -->
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="toneBadge" class="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-300">Ready to Dial</span>
+                  <span id="stageBadge" class="inline-flex items-center gap-1 rounded-full border border-amberbrand-500/40 bg-amberbrand-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amberbrand-300">Stage 1: Anti-Hangup Hook</span>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span id="latencyBadge" class="text-[11px] font-semibold text-emerald-400"></span>
+                  <button id="copyReplyBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white">
+                    <i data-lucide="copy" class="h-3.5 w-3.5"></i> Copy
+                  </button>
+                </div>
+              </div>
+
+              <!-- Roman Urdu Live Coaching & Voice Delivery Tip -->
+              <div class="grid gap-2 sm:grid-cols-2">
+                <div class="rounded-lg border border-sky-500/30 bg-sky-950/30 px-3 py-2">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">Live Strategy (Roman Urdu):</span>
+                  <p id="aiStrategyText" class="mt-0.5 text-xs font-medium leading-relaxed text-sky-100">
+                    Pehle 7 second mein robotic pitch mat bolein — calm, slow aur Texas-local awaz mein Disarming Hook bolein taake trucker call na kaate.
+                  </p>
+                </div>
+                <div class="rounded-lg border border-purple-500/30 bg-purple-950/25 px-3 py-2">
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300">Voice Delivery Coaching:</span>
+                  <p id="aiDeliveryTip" class="mt-0.5 text-xs font-medium leading-relaxed text-purple-100">
+                    Awaz neeche aur relaxed rakhein (telemarketer jaisi high pitch nahi). Naam bolne ke baad 1 second pause dein.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Spoken English Reply -->
+              <div class="rounded-xl border border-amberbrand-500/25 bg-amberbrand-500/5 p-3.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amberbrand-400">AB YEH BOLEIN (READ OUT LOUD NATURALLY):</span>
+                <p id="aiCallReply" class="mt-1 text-base font-bold leading-relaxed text-white sm:text-lg">
+                  "Hey Mike, Saad calling out of Texas—I know you get ten dispatch calls a day so I'm not asking to sign you up. Quick question: are you still running that Dry Van out of Houston yourself, or do you have someone hunting reloads for you?"
+                </p>
+              </div>
+
+              <!-- Next Closing Move -->
+              <div class="flex items-start gap-2 border-t border-slate-800 pt-2.5 text-xs text-slate-300">
+                <i data-lucide="target" class="h-4 w-4 shrink-0 text-amberbrand-400 mt-0.5"></i>
+                <p><strong class="text-amberbrand-400">Mature Lead Conversion Move:</strong> <span id="aiNextMove">Jaise hi driver apna pain bataye (cheap loads / deadhead / bad dispatcher), foran unka target RPM aur empty-out day pooch kar test load offer karein.</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE CONVERSATION TRANSCRIPT LOG -->
+          <div class="rounded-2xl border border-slate-800 bg-navy-900/70 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Live Call Conversation Memory (Used by Strategist &amp; AI Mentor)</h3>
+              <span class="text-[11px] text-slate-500">Auto-saves every turn</span>
+            </div>
+            <div id="liveTranscriptBox" class="mt-2.5 max-h-36 space-y-1.5 overflow-y-auto rounded-xl bg-navy-950 p-3 text-xs text-slate-300">
+              <p class="text-slate-500">Call transcript abhi khali hai. KrispCall tab connect karein — trucker jo bolega yahan line-by-line save hota jayega.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 0-SECOND OBJECTION PIVOTS + LIVE CALL MENTOR SCORECARD -->
+        <div class="space-y-4 lg:col-span-5">
+          <!-- 8 0-Second High-Closing Pivots -->
+          <div class="rounded-2xl border border-slate-800 bg-navy-900/85 p-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white">0-Second Anti-Hangup &amp; Closing Pivots</h3>
+              <span class="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Instant 0ms</span>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-400">Agar trucker achanak koi objection maare to 1 click karein — foran natural English jawab aa jayega.</p>
+            <div id="strategyGrid" class="mt-3 grid gap-2 sm:grid-cols-2"></div>
+          </div>
+
+          <!-- INSTANT POST-CALL MENTOR SCORECARD PREVIEW -->
+          <div class="rounded-2xl border border-sky-500/35 bg-navy-900/80 p-5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-sky-300">Instant Employee Mentor Scorecard</h3>
+              <span id="lastAuditScoreBadge" class="rounded-full bg-sky-500/20 px-2.5 py-0.5 text-xs font-extrabold text-sky-300">Not Graded Yet</span>
+            </div>
+            <div id="quickAuditPreview" class="mt-2.5 text-xs leading-relaxed text-slate-300">
+              Har received call ke baad <strong class="text-white">"Grade &amp; Mentor This Call"</strong> dabayein. AI poori conversation parh kar Saad ko 100 mein se score dega aur batayega ke 1-in-5 target hit karne ke liye agli call mein kya behtar karna hai!
+            </div>
+          </div>
+
+          <!-- Recent Call Activity Log -->
+          <div class="rounded-2xl border border-slate-800 bg-navy-900/60 p-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-white">Recent Call Activity</h3>
+              <button id="exportLogsBtn" type="button" class="text-xs font-semibold text-amberbrand-400 hover:underline">Export Logs CSV</button>
+            </div>
+            <div id="callLogsList" class="mt-2.5 max-h-36 space-y-1.5 overflow-y-auto text-xs text-slate-300"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: CSV QUEUE & AUTOMATED FOLLOW-UP POLICY ENGINE      -->
+    <!-- ========================================================= -->
+    <section id="tabQueue" class="hidden space-y-6">
+      <div class="rounded-2xl border border-slate-800 bg-navy-900/80 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-white sm:text-lg">Daily CSV List &amp; Auto Follow-Up Policy Engine</h2>
+            <p class="text-xs text-slate-400">CSV upload karein — app khud Company, Name, Phone, Equipment, Fleet Size aur State detect kar ke power-dial queue bana degi.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="sampleCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-amberbrand-500/40 bg-amberbrand-500/10 px-3.5 py-2 text-xs font-bold text-amberbrand-400 hover:bg-amberbrand-500/20">
+              <i data-lucide="sparkles" class="h-4 w-4"></i> Load Sample Texas CSV
+            </button>
+            <button id="exportLeadsCsvBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-navy-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-emerald-400">
+              <i data-lucide="download" class="h-4 w-4 text-emerald-400"></i> Export Updated CSV
+            </button>
+            <button id="clearQueueBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-navy-950 px-3 py-2 text-xs font-semibold text-rose-300 hover:border-rose-400">
+              <i data-lucide="trash-2" class="h-3.5 w-3.5"></i> Clear Queue
+            </button>
+          </div>
+        </div>
+
+        <div id="csvDropZone" class="mt-4 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-navy-950/70 p-6 text-center transition hover:border-amberbrand-400 cursor-pointer">
+          <i data-lucide="upload-cloud" class="h-8 w-8 text-amberbrand-400"></i>
+          <p class="mt-2 text-sm font-bold text-white">Drag &amp; Drop Daily Trucking CSV Here, or Click to Browse</p>
+          <p class="mt-1 text-xs text-slate-400">Auto-detects: Company, Owner/Name, Phone, Email, MC/DOT, Equipment, Fleet Size, State, Notes</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap gap-2">
+          <button data-filter="all" type="button" class="filter-pill rounded-full bg-amberbrand-500 px-3.5 py-1.5 text-xs font-bold text-navy-950">All (<span id="cntAll">0</span>)</button>
+          <button data-filter="ready" type="button" class="filter-pill rounded-full border border-slate-700 bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-slate-300">Ready (<span id="cntReady">0</span>)</button>
+          <button data-filter="followup" type="button" class="filter-pill rounded-full border border-slate-700 bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-slate-300">No-Answer Follow-Ups (<span id="cntFollowUp">0</span>)</button>
+          <button data-filter="hot" type="button" class="filter-pill rounded-full border border-slate-700 bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-slate-300">Mature / Hot (<span id="cntHot">0</span>)</button>
+          <button data-filter="onboarded" type="button" class="filter-pill rounded-full border border-slate-700 bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-slate-300">Closed Clients (<span id="cntOnboarded">0</span>)</button>
+        </div>
+        <span class="text-xs text-slate-400">Policy: Attempt 1 (+4h) &rarr; Attempt 2 (+24h) &rarr; Attempt 3 (+3d) &rarr; Nurture</span>
+      </div>
+
+      <div id="queueListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: EMPLOYEE MENTOR, CALL AUDITS & ROLEPLAY            -->
+    <!-- ========================================================= -->
+    <section id="tabMentor" class="hidden space-y-6">
+      <div class="grid gap-6 lg:grid-cols-12">
+        <!-- Left: Saved Call Audits & Performance History -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="rounded-2xl border border-slate-800 bg-navy-900/85 p-5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-bold text-white">Employee Call Audits (For Saad &amp; Boss)</h2>
+              <button id="clearAuditsBtn" type="button" class="text-xs text-slate-400 hover:text-rose-300">Clear</button>
+            </div>
+            <p class="mt-1 text-xs text-slate-400">Har graded call ka scorecard yahan save hota hai taake employee ki daily improvement aur 1-in-5 conversion check ki ja sake.</p>
+            <div id="auditHistoryList" class="mt-4 max-h-[440px] space-y-3 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive AI Sales Ustad & Mock Call Roleplay -->
+        <div class="lg:col-span-7 flex flex-col rounded-2xl border border-slate-800 bg-navy-900/85 p-5 h-[580px]">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white">AI Sales Ustad — 1-in-5 Closer &amp; Roleplay Coach</h2>
+              <p class="text-xs text-slate-400">Roman Urdu mentorship + Angry US Trucker mock-call practice!</p>
+            </div>
+            <button id="startRoleplayBtn" type="button" class="rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-extrabold text-navy-950 hover:bg-emerald-400">Start Angry Trucker Roleplay</button>
+          </div>
+
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <button type="button" class="mentor-quick rounded-lg border border-slate-700 bg-navy-950 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-amberbrand-400">Har 50 dials (5 received calls) mein 1 solid Mature Lead nikalne ka exact formula batao</button>
+            <button type="button" class="mentor-quick rounded-lg border border-slate-700 bg-navy-950 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-amberbrand-400">Pehle 7 second mein driver call kyun kaat deta hai aur usay kaise rokoon?</button>
+            <button type="button" class="mentor-quick rounded-lg border border-slate-700 bg-navy-950 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-amberbrand-400">Pakistani accent ke sath US truckers ka trust kaise jeetoon?</button>
+            <button type="button" class="mentor-quick rounded-lg border border-slate-700 bg-navy-950 px-2.5 py-1.5 text-[11px] text-slate-200 hover:border-amberbrand-400">Call par rehte hue Carrier Packet (MC, W-9, COI, NOA) kaise close karoon?</button>
+          </div>
+
+          <div id="mentorChatBox" class="mt-3 flex-1 space-y-3 overflow-y-auto pr-2 text-sm">
+            <div class="rounded-xl border border-slate-800 bg-navy-950 p-3.5 text-slate-200">
+              <span class="text-xs font-bold text-emerald-400">AI Sales Ustad (Apex Lane Mentor):</span>
+              <p class="mt-1 leading-relaxed">Assalam-o-Alaikum Saad bhai! Mera kaam aapko roz train karna hai taake har <strong>50 dials (5 received calls) par kam az kam 1 solid Mature Lead</strong> ho. Koi bhi call ka issue poochein ya upar <strong>Start Angry Trucker Roleplay</strong> daba kar 2 minute practice kar lein!</p>
+            </div>
+          </div>
+
+          <form id="mentorForm" class="mt-3 flex gap-2 border-t border-slate-800 pt-3">
+            <input id="mentorInput" type="text" placeholder="Sawal poochein ya roleplay mein jawab likhein..." class="flex-1 rounded-xl border border-slate-700 bg-navy-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amberbrand-400 focus:outline-none" />
+            <button type="submit" class="rounded-xl bg-amberbrand-500 px-5 py-2.5 text-sm font-bold text-navy-950 hover:bg-amberbrand-400">Send</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: SETTINGS (GROQ WHISPER + LLM / OLLAMA + ALERTS)    -->
+    <!-- ========================================================= -->
+    <section id="tabSettings" class="hidden grid gap-6 lg:grid-cols-12">
+      <div class="lg:col-span-6 space-y-5">
+        <div class="rounded-2xl border border-slate-800 bg-navy-900/85 p-5">
+          <h2 class="text-base font-bold text-white">AI &amp; Earbuds Audio Engine Settings</h2>
+          <p class="mt-1 text-xs text-slate-400">Earbuds Mode mein trucker ki awaz sunne ke liye <strong>Groq Whisper (whisper-large-v3-turbo)</strong> chalta hai (~0.3 sec speed). Strategy ke liye aap Groq ya Local Ollama dono choose kar sakte hain.</p>
+          <div class="mt-4 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-300">Groq API Key (Required for Earbuds Tab Audio Whisper + Fast Strategy)</label>
+              <input id="groqKeyInput" type="password" placeholder="gsk_..." class="mt-1 w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-300">Strategy AI Engine</label>
+              <select id="strategyEngineSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-white">
+                <option value="groq">Groq Cloud (Fastest — 250ms Live Call Replies)</option>
+                <option value="ollama">Local Ollama (127.0.0.1:11434 — $0 Unlimited)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-300">Groq Strategy Model</label>
+              <select id="groqModelSelect" class="mt-1 w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-white">
+                <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile (Best Sales IQ &amp; Natural English)</option>
+                <option value="llama-3.1-8b-instant">llama-3.1-8b-instant (Ultra-Fast Low Latency)</option>
+                <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
+                <option value="meta-llama/llama-4-scout-17b-16e-instruct">meta-llama/llama-4-scout-17b-16e-instruct</option>
+              </select>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="block font-semibold text-slate-300">Local Ollama Model (Backup/Primary)</label>
+                <input id="ollamaModelInput" type="text" value="qwen2.5:3b" class="mt-1 w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-white" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-300">Dispatcher Name</label>
+                <input id="dispatcherNameInput" type="text" value="Saad" class="mt-1 w-full rounded-lg border border-slate-700 bg-navy-950 px-3 py-2 text-white" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button id="saveSettingsBtn" type="button" class="rounded-xl bg-amberbrand-500 px-4 py-2 font-bold text-navy-950 hover:bg-amberbrand-400">Save &amp; Test Connection</button>
+              <button id="resetSprintBtn" type="button" class="rounded-xl border border-slate-700 bg-navy-950 px-3.5 py-2 font-semibold text-slate-300 hover:border-rose-400 hover:text-rose-300">Reset Today's 1-in-5 Counters</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Earbuds Setup Guide & Checklist -->
+      <div class="lg:col-span-6 space-y-5">
+        <div class="rounded-2xl border border-emerald-500/35 bg-navy-900/85 p-5">
+          <h2 class="text-base font-bold text-emerald-400">Earbuds + KrispCall Exact Setup (30 Seconds)</h2>
+          <ol class="mt-3 space-y-2 text-xs leading-relaxed text-slate-200 list-decimal pl-5">
+            <li>Chrome mein is page (<code class="rounded bg-navy-950 px-1">apexlanedispatch.com/saad-desk.html</code>) ko <strong>Bookmark</strong> kar lein — roz sirf 1 click par khulega, koi .bat ya server nahi chalana!</li>
+            <li>Isi Chrome browser ke doosre tab mein <strong>KrispCall Web Dialer</strong> kholein aur apne <strong>Earbuds / AirPods</strong> laptop se connect kar lein.</li>
+            <li>Is bot mein green button <strong>"Connect KrispCall Tab (Earbuds)"</strong> dabayein.</li>
+            <li>Chrome ke popup mein upar <strong>Chrome Tab</strong> select karein &rarr; <strong>KrispCall</strong> tab par click karein &rarr; aur neeche <strong>"Also share tab audio"</strong> ON kar ke <strong>Share</strong> daba dein.</li>
+            <li>Done! Jab trucker earbuds mein bolega, <strong>Trucker Voice</strong> meter green bounce hoga aur 1 second mein strategy + spoken English reply screen par aa jayega!</li>
+          </ol>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-navy-900/80 p-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Daily Shift Checklist (Texas CST Calling Hours)</h2>
+            <button id="resetChecklistBtn" type="button" class="text-xs text-slate-400 hover:text-white">Reset</button>
+          </div>
+          <div id="checklistItems" class="mt-3 space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    // =========================================================
+    // 1. STATE, STORAGE & UI UTILITIES
+    // =========================================================
+    const COMPANY_PHONE = '+1 (409) 916-7850';
+    const COMPANY_EMAIL = 'dispatch@apexlanedispatch.com';
+    const FINANCIAL_RULE = 'Apex Lane Dispatch provides freight dispatching only and NEVER handles carrier finances or freight settlements. Brokers or factoring companies pay the carrier directly; for quick pay, the carrier coordinates directly with the broker or factoring company.';
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'border-emerald-500/60 bg-emerald-950/95 text-emerald-100',
+        warn: 'border-amberbrand-500/60 bg-navy-900/95 text-amberbrand-200',
+        error: 'border-rose-500/60 bg-rose-950/95 text-rose-100',
+        info: 'border-slate-700 bg-navy-900/95 text-slate-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3400);
+    }
+
+    function safeCopy(text, label = 'Copied!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(label, 'success');
+      } catch (_) {
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast(label, 'success'));
+      }
+    }
+
+    function getSettings() {
+      return {
+        groqKey: (localStorage.getItem('apex_groq_key') || '').trim(),
+        strategyEngine: localStorage.getItem('apex_strategy_engine') || 'groq',
+        groqModel: localStorage.getItem('apex_groq_model_v3') || 'llama-3.3-70b-versatile',
+        ollamaModel: localStorage.getItem('apex_ollama_model') || 'qwen2.5:3b',
+        dispatcherName: localStorage.getItem('apex_dispatcher_name') || 'Saad'
+      };
+    }
+
+    // Check secure context for getDisplayMedia
+    if (window.location.protocol === 'file:') {
+      document.getElementById('secureCtxBanner').classList.remove('hidden');
+    }
+    document.getElementById('dismissSecureBannerBtn').addEventListener('click', () => {
+      document.getElementById('secureCtxBanner').classList.add('hidden');
+    });
+
+    // Persistent Leads & Audits
+    let leads = JSON.parse(localStorage.getItem('apex_leads_v2') || '[]');
+    let activeLeadIdx = parseInt(localStorage.getItem('apex_active_lead_idx') || '0', 10) || 0;
+    let currentQueueFilter = 'all';
+    let currentOpenerStyle = 'pattern';
+    let callTranscript = []; // [{ role: 'Trucker'|'Saad', text, time }]
+    let callAudits = JSON.parse(localStorage.getItem('apex_call_audits_v3') || '[]');
+
+    function saveLeads() {
+      localStorage.setItem('apex_leads_v2', JSON.stringify(leads));
+      localStorage.setItem('apex_active_lead_idx', String(activeLeadIdx));
+    }
+
+    // =========================================================
+    // 2. 1-IN-5 RECEIVED CALL KPI & 4-TRUCK TRACKER
+    // =========================================================
+    function getKpiState() {
+      const today = getTodayStr();
+      if (localStorage.getItem('apex_calls_date') !== today) {
+        localStorage.setItem('apex_calls_date', today);
+        localStorage.setItem('apex_daily_calls', '0');
+        localStorage.setItem('apex_received_calls', '0');
+        localStorage.setItem('apex_mature_today', '0');
+      }
+      return {
+        dailyCalls: parseInt(localStorage.getItem('apex_daily_calls') || '0', 10),
+        receivedCalls: parseInt(localStorage.getItem('apex_received_calls') || '0', 10),
+        matureToday: parseInt(localStorage.getItem('apex_mature_today') || '0', 10),
+        monthlyTrucks: parseInt(localStorage.getItem('apex_monthly_trucks') || '0', 10)
+      };
+    }
+
+    function setMonthlyTrucks(val) {
+      localStorage.setItem('apex_monthly_trucks', String(Math.max(0, Math.min(99, val))));
+      updateKpiDashboard();
+    }
+
+    function recordDialMetric(wasReceived, wasMature) {
+      const st = getKpiState();
+      localStorage.setItem('apex_daily_calls', String(st.dailyCalls + 1));
+      if (wasReceived) localStorage.setItem('apex_received_calls', String(st.receivedCalls + 1));
+      if (wasMature) localStorage.setItem('apex_mature_today', String(st.matureToday + 1));
+      updateKpiDashboard();
+    }
+
+    function updateKpiDashboard() {
+      const st = getKpiState();
+      const convRate = st.receivedCalls > 0 ? Math.round((st.matureToday / st.receivedCalls) * 100) : 0;
+      const sprintPos = st.receivedCalls % 5;
+      const sprintNum = Math.floor(st.receivedCalls / 5) + 1;
+
+      document.getElementById('kpiReceived').textContent = st.receivedCalls;
+      document.getElementById('kpiMatureToday').textContent = st.matureToday;
+      const badge = document.getElementById('kpiConvRateBadge');
+      badge.textContent = `Rate: ${convRate}% (Goal 20%)`;
+      badge.className = convRate >= 20
+        ? 'rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300'
+        : 'rounded-full bg-amberbrand-500/20 px-2 py-0.5 text-[10px] font-bold text-amberbrand-300';
+
+      document.getElementById('sprintHintText').textContent = `Sprint #${sprintNum}: ${sprintPos}/5 answered (${st.dailyCalls} dials today — Goal: 1 Mature Lead / 5 Received)`;
+
+      // Render 5 visual sprint dots
+      const dotsEl = document.getElementById('sprintDots');
+      dotsEl.innerHTML = '';
+      for (let i = 1; i <= 5; i++) {
+        const dot = document.createElement('span');
+        const filled = i <= sprintPos;
+        dot.className = `flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-extrabold border ${
+          filled ? 'border-emerald-400 bg-emerald-500/25 text-emerald-300' : 'border-slate-700 bg-navy-900 text-slate-500'
+        }`;
+        dot.textContent = i;
+        dotsEl.appendChild(dot);
+      }
+
+      const matureCount = leads.filter(l => ['Mature Lead / Hot', 'Interested / Hot', 'Callback'].includes(l.status)).length;
+      const followUpCount = leads.filter(l => ['No Answer', 'Voicemail'].includes(l.status)).length;
+      document.getElementById('kpiMature').textContent = matureCount;
+      document.getElementById('kpiCalls').textContent = st.dailyCalls;
+      document.getElementById('kpiFollowUps').textContent = followUpCount;
+
+      const truckPct = Math.min(100, Math.round((st.monthlyTrucks / 4) * 100));
+      document.getElementById('kpiTrucks').textContent = st.monthlyTrucks;
+      document.getElementById('kpiTruckPct').textContent = `${truckPct}%`;
+      document.getElementById('kpiTruckBar').style.width = `${truckPct}%`;
+
+      if (callAudits.length) {
+        const avg = Math.round(callAudits.reduce((a, b) => a + (Number(b.score) || 0), 0) / callAudits.length);
+        document.getElementById('kpiAvgScore').textContent = `${avg}/100`;
+      } else {
+        document.getElementById('kpiAvgScore').textContent = '--';
+      }
+    }
+
+    document.getElementById('truckPlusBtn').addEventListener('click', () => { setMonthlyTrucks(getKpiState().monthlyTrucks + 1); showToast('Truck added to Month-1 Goal!', 'success'); });
+    document.getElementById('truckMinusBtn').addEventListener('click', () => setMonthlyTrucks(getKpiState().monthlyTrucks - 1));
+
+    // =========================================================
+    // 3. TAB SWITCHING
+    // =========================================================
+    const tabIds = { Call: 'tabCall', Queue: 'tabQueue', Mentor: 'tabMentor', Settings: 'tabSettings' };
+    function switchTab(tabKey) {
+      Object.values(tabIds).forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn rounded-xl border border-slate-700 bg-navy-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-amberbrand-400';
+      });
+      document.getElementById('tabBtn' + tabKey).className = 'tab-btn rounded-xl bg-amberbrand-500 px-3 py-1.5 text-xs font-bold text-navy-950';
+      document.getElementById(tabIds[tabKey]).classList.remove('hidden');
+      if (tabKey === 'Queue') renderQueueTab();
+      if (tabKey === 'Mentor') renderAuditHistory();
+      lucide.createIcons();
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.id.replace('tabBtn', ''))));
+
+    // =========================================================
+    // 4. ANTI-HANGUP 7-SECOND PATTERN-INTERRUPT OPENERS
+    // =========================================================
+    function buildAntiHangupOpener(lead, style = 'pattern') {
+      const dName = getSettings().dispatcherName || 'Saad';
+      const firstName = (lead?.name || 'boss').split(' ')[0];
+      const company = lead?.company || 'your company';
+      const eq = lead?.equipment || 'Dry Van';
+      const state = lead?.state || 'Texas';
+
+      if (style === 'lane') {
+        return {
+          text: `"Hey ${firstName}, ${dName} calling out of Texas—quick question: are you still running your ${eq} out of ${state} this week, or are you already booked solid?"`,
+          tip: 'Psychology: "Texas" + exact trailer + exact state sun kar driver samajhta hai ke koi broker ya local freight contact hai — foran call nahi kaatta!'
+        };
+      }
+      if (style === 'curiosity') {
+        return {
+          text: `"Hey ${firstName}, it's ${dName}—real quick, I saw ${company}'s MC on the ${eq} side. Are you booking your own spot loads right now, or do you already have a good dispatcher taking care of you?"`,
+          tip: 'Psychology: Chota status question. Driver khud apna setup bata deta hai (e.g. "I book my own" ya "My guy sucks") — wahin se real sales conversation khulti hai.'
+        };
+      }
+      if (style === 'pain') {
+        return {
+          text: `"Hey ${firstName}, ${dName} with Apex Lane out of Texas—10-second honest question: are brokers still beating you up on ${eq} rates out of ${state}, or are you getting the RPM you want?"`,
+          tip: 'Psychology: Seedha har trucker ke sab se baray dard (cheap broker rates) par hit karta hai — 80% drivers "Man rates are terrible" bol kar baat shuru kar dete hain!'
+        };
+      }
+      // Default: Disarming Pattern-Interrupt (Highest Anti-Hangup Success)
+      return {
+        text: `"Hey ${firstName}, ${dName} calling out of Texas—I know you probably get ten dispatch calls a day, so I'm NOT asking to sign you up today. Can I steal 15 seconds to ask if your ${eq} is staying above your target RPM this week?"`,
+        tip: 'Psychology (Pattern Interrupt): Pehle hi "I\'m NOT asking to sign you up" bol dene se driver ka defense shield gir jata hai aur woh hairaan ho kar sunne lagta hai!'
+      };
+    }
+
+    document.querySelectorAll('.opener-style-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentOpenerStyle = btn.getAttribute('data-opener');
+        document.querySelectorAll('.opener-style-btn').forEach(b => {
+          b.className = 'opener-style-btn rounded-md border border-slate-700 bg-navy-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:border-amberbrand-400';
+        });
+        btn.className = 'opener-style-btn rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-extrabold text-navy-950';
+        updateActiveOpenerUI();
+      });
+    });
+
+    function updateActiveOpenerUI() {
+      const lead = getActiveLead();
+      if (!lead) return;
+      const res = buildAntiHangupOpener(lead, currentOpenerStyle);
+      document.getElementById('tailoredOpeningText').textContent = res.text;
+      document.getElementById('openerPsychologyTip').textContent = res.tip;
+    }
+
+    // =========================================================
+    // 5. EARBUDS AUDIO CAPTURE (KRISPCALL TAB -> VAD -> GROQ WHISPER)
+    // =========================================================
+    let earbudsActive = false;
+    let displayStream = null;
+    let tabAudioStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let vadRaf = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecordingUtterance = false;
+    let utteranceStartMs = 0;
+    let silenceStartMs = 0;
+    let isTranscribing = false;
+    let mentorMicRec = null;
+
+    const WHISPER_HALLUCINATIONS = [
+      'thank you', 'thank you.', 'thanks for watching', 'thanks for watching.',
+      'you', 'you.', 'bye', 'bye.', '...', '.', 'okay.', 'subtitles by', 'amara.org'
+    ];
+
+    function getBestAudioMimeType() {
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+      for (const t of types) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return '';
+    }
+
+    function stopEarbudsCapture(reasonMsg = 'Disconnected.') {
+      earbudsActive = false;
+      if (vadRaf) cancelAnimationFrame(vadRaf);
+      vadRaf = null;
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      mediaRecorder = null;
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+      if (displayStream) { displayStream.getTracks().forEach(t => t.stop()); displayStream = null; }
+      tabAudioStream = null;
+      if (mentorMicRec) { try { mentorMicRec.stop(); } catch (_) {} mentorMicRec = null; }
+
+      document.getElementById('earbudsBtnLabel').textContent = 'Connect KrispCall Tab (Earbuds)';
+      document.getElementById('earbudsCaptureBtn').className = 'inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-navy-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400';
+      document.getElementById('audioLiveDot').className = 'h-2.5 w-2.5 rounded-full bg-slate-600';
+      document.getElementById('audioStatusText').textContent = reasonMsg;
+      document.getElementById('audioMeterBar').style.width = '0%';
+      document.getElementById('forceSendChunkBtn').classList.add('hidden');
+    }
+
+    function startMentorMicLogger() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR || !document.getElementById('mentorMicToggle').checked) return;
+      try {
+        mentorMicRec = new SR();
+        mentorMicRec.lang = 'en-US';
+        mentorMicRec.continuous = true;
+        mentorMicRec.interimResults = false;
+        mentorMicRec.onresult = (ev) => {
+          let txt = '';
+          for (let i = ev.resultIndex; i < ev.results.length; i++) {
+            if (ev.results[i].isFinal) txt += ev.results[i][0].transcript + ' ';
+          }
+          const clean = txt.trim();
+          if (clean.length >= 4) {
+            addTranscriptTurn('Saad', clean);
+          }
+        };
+        mentorMicRec.onerror = () => {};
+        mentorMicRec.onend = () => {
+          if (earbudsActive && document.getElementById('mentorMicToggle').checked) {
+            try { mentorMicRec.start(); } catch (_) {}
+          }
+        };
+        mentorMicRec.start();
+      } catch (_) {}
+    }
+
+    async function transcribeAudioBlobWithGroq(blob) {
+      const s = getSettings();
+      if (!s.groqKey) {
+        showToast('Settings mein Groq API Key paste karein (Earbuds Whisper ke liye zaroori hai)!', 'error');
+        return;
+      }
+      if (isTranscribing || blob.size < 2500) return;
+      isTranscribing = true;
+      const badge = document.getElementById('whisperStatusBadge');
+      badge.textContent = 'Hearing Trucker...';
+      try {
+        const t0 = performance.now();
+        const fd = new FormData();
+        const ext = blob.type.includes('ogg') ? 'ogg' : blob.type.includes('mp4') ? 'm4a' : 'webm';
+        fd.append('file', blob, `trucker.${ext}`);
+        fd.append('model', 'whisper-large-v3-turbo');
+        fd.append('language', 'en');
+        fd.append('temperature', '0');
+        fd.append('prompt', 'US truck driver owner-operator speaking on phone about dry van, reefer, flatbed, MC number, broker, rate per mile, RPM, dispatch fee.');
+
+        const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + s.groqKey },
+          body: fd
+        });
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          throw new Error(`Whisper HTTP ${res.status}: ${errTxt.slice(0, 90)}`);
+        }
+        const data = await res.json();
+        const text = String(data.text || '').trim();
+        const ms = Math.round(performance.now() - t0);
+        badge.textContent = `Heard (${ms}ms)`;
+
+        const lower = text.toLowerCase();
+        if (!text || text.length < 3 || WHISPER_HALLUCINATIONS.includes(lower)) {
+          return;
+        }
+
+        document.getElementById('truckerInput').value = text;
+        addTranscriptTurn('Trucker', text);
+
+        if (document.getElementById('autoReplyToggle').checked) {
+          await triggerCallReply(text);
+        }
+      } catch (err) {
+        badge.textContent = 'Audio Err';
+        showToast('Earbuds Transcription Error: ' + err.message, 'error');
+      } finally {
+        isTranscribing = false;
+      }
+    }
+
+    function startUtteranceRecording() {
+      if (!tabAudioStream || isRecordingUtterance) return;
+      audioChunks = [];
+      const mime = getBestAudioMimeType();
+      try {
+        mediaRecorder = mime ? new MediaRecorder(tabAudioStream, { mimeType: mime }) : new MediaRecorder(tabAudioStream);
+      } catch (_) {
+        mediaRecorder = new MediaRecorder(tabAudioStream);
+      }
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+      };
+      mediaRecorder.onstop = () => {
+        const dur = Date.now() - utteranceStartMs;
+        isRecordingUtterance = false;
+        if (audioChunks.length && dur >= 500) {
+          const blob = new Blob(audioChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
+          transcribeAudioBlobWithGroq(blob);
+        }
+        audioChunks = [];
+      };
+      utteranceStartMs = Date.now();
+      silenceStartMs = 0;
+      isRecordingUtterance = true;
+      mediaRecorder.start(250);
+    }
+
+    function finishUtteranceRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+    }
+
+    document.getElementById('forceSendChunkBtn').addEventListener('click', () => {
+      if (isRecordingUtterance) finishUtteranceRecording();
+    });
+
+    document.getElementById('earbudsCaptureBtn').addEventListener('click', async () => {
+      if (earbudsActive) {
+        stopEarbudsCapture('Earbuds Tab Audio disconnected.');
+        return;
+      }
+      const s = getSettings();
+      if (!s.groqKey) {
+        showToast('Pehle Settings tab mein apni Groq API Key save karein!', 'warn');
+        switchTab('Settings');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        showToast('Browser ne Tab Audio block kiya hai — Start_Apex_Call_Bot.bat se localhost par kholein!', 'error');
+        return;
+      }
+      try {
+        displayStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { width: 1, height: 1, frameRate: 1 },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          preferCurrentTab: false
+        });
+        const audioTracks = displayStream.getAudioTracks();
+        if (!audioTracks.length) {
+          displayStream.getTracks().forEach(t => t.stop());
+          displayStream = null;
+          showToast('Aap ne "Also share tab audio" tick nahi kiya! Dobara click karein aur KrispCall tab + Tab Audio tick karein.', 'error');
+          return;
+        }
+
+        tabAudioStream = new MediaStream(audioTracks);
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaStreamSource(tabAudioStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        source.connect(analyser);
+
+        earbudsActive = true;
+        audioTracks[0].onended = () => stopEarbudsCapture('KrispCall Tab share stopped.');
+
+        document.getElementById('earbudsBtnLabel').textContent = 'Disconnect Earbuds Audio';
+        document.getElementById('earbudsCaptureBtn').className = 'inline-flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-rose-400';
+        document.getElementById('audioLiveDot').className = 'h-2.5 w-2.5 rounded-full bg-emerald-400 pulse-ring';
+        document.getElementById('audioStatusText').textContent = 'EARBUDS LIVE — KrispCall Tab se Trucker ki awaz sun raha hai!';
+        document.getElementById('forceSendChunkBtn').classList.remove('hidden');
+
+        // Start optional mic logger for Saad's side (Mentor only)
+        startMentorMicLogger();
+
+        // VAD Loop
+        const buf = new Uint8Array(analyser.fftSize);
+        function vadLoop() {
+          if (!earbudsActive || !analyser) return;
+          analyser.getByteTimeDomainData(buf);
+          let sumSq = 0;
+          for (let i = 0; i < buf.length; i++) {
+            const norm = (buf[i] - 128) / 128;
+            sumSq += norm * norm;
+          }
+          const rms = Math.sqrt(sumSq / buf.length);
+          const pct = Math.min(100, Math.round(rms * 420));
+          document.getElementById('audioMeterBar').style.width = pct + '%';
+
+          const sliderVal = Number(document.getElementById('vadThresholdSlider').value) || 14;
+          const threshold = sliderVal / 1000; // 0.005 to 0.045
+          const now = Date.now();
+
+          if (rms > threshold) {
+            silenceStartMs = 0;
+            if (!isRecordingUtterance && !isTranscribing) {
+              startUtteranceRecording();
+            } else if (isRecordingUtterance && (now - utteranceStartMs) > 6500) {
+              // Max 6.5s chunk so fast response even if trucker keeps talking
+              finishUtteranceRecording();
+            }
+          } else if (isRecordingUtterance) {
+            if (!silenceStartMs) silenceStartMs = now;
+            if ((now - silenceStartMs) > 850) {
+              finishUtteranceRecording();
+            }
+          }
+          vadRaf = requestAnimationFrame(vadLoop);
+        }
+        vadRaf = requestAnimationFrame(vadLoop);
+        showToast('KrispCall Tab Audio connected! Ab earbuds pehen kar call karein.', 'success');
+      } catch (err) {
+        showToast('Tab Audio cancelled ya blocked: ' + err.message, 'warn');
+      }
+    });
+
+    // Backup Speakerphone Mic Mode (Web Speech API)
+    let micListening = false;
+    let micRec = null;
+    let micPauseTimer = null;
+    let lastMicText = '';
+    const SpeechRecAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    document.getElementById('micToggleBtn').addEventListener('click', () => {
+      if (!SpeechRecAPI) { showToast('Mic mode sirf Chrome/Edge mein chalta hai.', 'warn'); return; }
+      if (micListening) {
+        micListening = false;
+        clearTimeout(micPauseTimer);
+        if (micRec) try { micRec.stop(); } catch (_) {}
+        document.getElementById('micBtnLabel').textContent = 'Mic Mode';
+        document.getElementById('audioLiveDot').className = 'h-2.5 w-2.5 rounded-full bg-slate-600';
+        document.getElementById('audioStatusText').textContent = 'Mic mode paused.';
+        return;
+      }
+      micRec = new SpeechRecAPI();
+      micRec.lang = 'en-US';
+      micRec.continuous = true;
+      micRec.interimResults = true;
+      micRec.onresult = (ev) => {
+        let txt = '';
+        let hasFinal = false;
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          txt += ev.results[i][0].transcript + ' ';
+          if (ev.results[i].isFinal) hasFinal = true;
+        }
+        const cleaned = txt.trim();
+        if (!cleaned) return;
+        document.getElementById('truckerInput').value = cleaned;
+        clearTimeout(micPauseTimer);
+        if (document.getElementById('autoReplyToggle').checked && cleaned.length >= 4 && cleaned !== lastMicText) {
+          micPauseTimer = setTimeout(() => {
+            lastMicText = cleaned;
+            addTranscriptTurn('Trucker', cleaned);
+            triggerCallReply(cleaned);
+          }, hasFinal ? 450 : 1200);
+        }
+      };
+      micRec.onerror = (e) => showToast('Mic error: ' + e.error, 'warn');
+      micRec.onend = () => { if (micListening) try { micRec.start(); } catch (_) {} };
+      micRec.start();
+      micListening = true;
+      document.getElementById('micBtnLabel').textContent = 'Stop Mic';
+      document.getElementById('audioLiveDot').className = 'h-2.5 w-2.5 rounded-full bg-amberbrand-400 pulse-ring';
+      document.getElementById('audioStatusText').textContent = 'Mic Mode ON (Speakerphone Backup).';
+    });
+
+    // =========================================================
+    // 6. MULTI-TURN CALL TRANSCRIPT MEMORY
+    // =========================================================
+    function addTranscriptTurn(role, text) {
+      const clean = String(text || '').trim();
+      if (!clean) return;
+      const last = callTranscript[callTranscript.length - 1];
+      if (last && last.role === role && last.text === clean) return;
+      callTranscript.push({
+        role,
+        text: clean,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      if (callTranscript.length > 40) callTranscript = callTranscript.slice(-40);
+      renderLiveTranscript();
+    }
+
+    function renderLiveTranscript() {
+      const box = document.getElementById('liveTranscriptBox');
+      document.getElementById('transcriptTurnCount').textContent = `Current Call Memory: ${callTranscript.length} turns`;
+      if (!callTranscript.length) {
+        box.innerHTML = '<p class="text-slate-500">Call transcript abhi khali hai. KrispCall tab connect karein — trucker jo bolega yahan line-by-line save hota jayega.</p>';
+        return;
+      }
+      box.innerHTML = callTranscript.map(t => `
+        <div class="flex gap-2">
+          <span class="shrink-0 text-[10px] text-slate-500 mt-0.5">${escapeHtml(t.time)}</span>
+          <span class="shrink-0 font-extrabold ${t.role === 'Trucker' ? 'text-amberbrand-400' : 'text-sky-400'}">${escapeHtml(t.role)}:</span>
+          <span class="text-slate-200">${escapeHtml(t.text)}</span>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function resetCurrentCallTranscript() {
+      callTranscript = [];
+      document.getElementById('truckerInput').value = '';
+      renderLiveTranscript();
+    }
+    document.getElementById('newCallResetBtn').addEventListener('click', () => {
+      resetCurrentCallTranscript();
+      showToast('Call memory cleared for next trucker!', 'info');
+    });
+
+    // =========================================================
+    // 7. DUAL AI ENGINE (GROQ FAST + LOCAL OLLAMA SUPPORT)
+    // =========================================================
+    async function testConnection() {
+      const s = getSettings();
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      if (s.strategyEngine === 'ollama') {
+        try {
+          const t0 = performance.now();
+          const res = await fetch('http://127.0.0.1:11434/api/tags');
+          if (!res.ok) throw new Error('Ollama Offline');
+          dot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+          txt.textContent = `Ollama Live (${Math.round(performance.now() - t0)}ms)`;
+        } catch (_) {
+          dot.className = 'h-2 w-2 rounded-full bg-rose-400';
+          txt.textContent = 'Ollama Offline';
+        }
+        return;
+      }
+      if (!s.groqKey) {
+        dot.className = 'h-2 w-2 rounded-full bg-amberbrand-400';
+        txt.textContent = 'Add Groq Key in Settings';
+        return;
+      }
+      try {
+        const t0 = performance.now();
+        const res = await fetch('https://api.groq.com/openai/v1/models', {
+          headers: { 'Authorization': 'Bearer ' + s.groqKey }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        dot.className = 'h-2 w-2 rounded-full bg-emerald-400';
+        txt.textContent = `Groq + Whisper Live (${Math.round(performance.now() - t0)}ms)`;
+      } catch (_) {
+        dot.className = 'h-2 w-2 rounded-full bg-rose-400';
+        txt.textContent = 'Groq Key/Net Error';
+      }
+    }
+
+    async function askAI(systemPrompt, userPrompt, maxTokens = 500) {
+      const s = getSettings();
+      const t0 = performance.now();
+
+      if (s.strategyEngine === 'ollama') {
+        const res = await fetch('http://127.0.0.1:11434/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: s.ollamaModel || 'qwen2.5:3b',
+            stream: false,
+            messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }]
+          })
+        });
+        if (!res.ok) throw new Error(`Ollama HTTP ${res.status}`);
+        const data = await res.json();
+        return { text: data.message?.content || '', ms: Math.round(performance.now() - t0), engine: 'Ollama' };
+      }
+
+      if (!s.groqKey) throw new Error('Groq API Key missing — open Settings tab.');
+      const body = {
+        model: s.groqModel,
+        messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: userPrompt }],
+        temperature: 0.35,
+        max_tokens: maxTokens
+      };
+      let res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.groqKey },
+        body: JSON.stringify(body)
+      });
+      if (res.status === 404 || res.status === 400) {
+        const mRes = await fetch('https://api.groq.com/openai/v1/models', { headers: { 'Authorization': 'Bearer ' + s.groqKey } });
+        const mData = await mRes.json();
+        const active = (mData.data || []).find(m => /llama-3\.3|llama-4|gpt-oss|llama-3\.1/i.test(m.id) && !/guard|whisper|tts/i.test(m.id));
+        if (active && active.id !== body.model) {
+          body.model = active.id;
+          localStorage.setItem('apex_groq_model_v3', active.id);
+          res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.groqKey },
+            body: JSON.stringify(body)
+          });
+        }
+      }
+      if (!res.ok) {
+        const errBody = await res.text().catch(() => '');
+        throw new Error(`Groq ${res.status}: ${errBody.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      return { text: data.choices?.[0]?.message?.content || '', ms: Math.round(performance.now() - t0), engine: 'Groq' };
+    }
+
+    // =========================================================
+    // 8. LIVE CONVERSION & TONE STRATEGY ENGINE
+    // =========================================================
+    function getToneBadgeClasses(tone) {
+      const t = String(tone || '').toLowerCase();
+      if (t.includes('hang') || t.includes('rush') || t.includes('busy') || t.includes('driv')) return 'border-amberbrand-500/50 bg-amberbrand-500/20 text-amberbrand-300';
+      if (t.includes('skeptic') || t.includes('guard') || t.includes('brush')) return 'border-purple-500/50 bg-purple-500/20 text-purple-300';
+      if (t.includes('price') || t.includes('fee')) return 'border-sky-500/50 bg-sky-500/20 text-sky-300';
+      if (t.includes('frustrat') || t.includes('angry') || t.includes('burn')) return 'border-rose-500/50 bg-rose-500/20 text-rose-300';
+      if (t.includes('ready') || t.includes('warm') || t.includes('curious') || t.includes('close')) return 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300';
+      return 'border-slate-600 bg-slate-800 text-slate-200';
+    }
+
+    function showStrategyResult({ tone, stage, strategy, delivery_tip, reply, next_move, safety_note, latency }) {
+      const badge = document.getElementById('toneBadge');
+      badge.textContent = tone || 'Active Call';
+      badge.className = `inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${getToneBadgeClasses(tone)}`;
+
+      document.getElementById('stageBadge').textContent = stage || 'Stage 2: Pain Discovery';
+      document.getElementById('aiStrategyText').textContent = strategy || '';
+      document.getElementById('aiDeliveryTip').textContent = delivery_tip || 'Calm, slow aur low-pitch rakhein — bilkul salesy mat lagein.';
+      document.getElementById('aiCallReply').textContent = `"${String(reply || '').replace(/^"|"$/g, '')}"`;
+      document.getElementById('aiNextMove').textContent = next_move || '';
+      document.getElementById('latencyBadge').textContent = latency || '';
+
+      const safetyBox = document.getElementById('safetyNoteBox');
+      if (safety_note && safety_note.trim()) {
+        document.getElementById('safetyNoteText').textContent = safety_note;
+        safetyBox.classList.remove('hidden');
+      } else {
+        safetyBox.classList.add('hidden');
+      }
+    }
+
+    function getLiveStrategistPrompt() {
+      const dName = getSettings().dispatcherName || 'Saad';
+      const lead = getActiveLead();
+      const leadCtx = lead
+        ? `ACTIVE TRUCKER PROFILE:
+- Name: ${lead.name} | Company: ${lead.company}
+- Equipment: ${lead.equipment} | Fleet: ${lead.trucks} truck(s) | Region: ${lead.state} | Notes: ${lead.notes || 'None'}`
+        : `ACTIVE TRUCKER PROFILE: Independent US Owner-Operator (Texas / 48 States).`;
+
+      const recentHistory = callTranscript.slice(-8).map(t => `${t.role}: ${t.text}`).join('\n');
+
+      return `You are an elite, top-1% US Truck Dispatching Cold-Call Closer coaching "${dName}" live on an active call for Apex Lane Dispatch (Texas-based, Phone: ${COMPANY_PHONE}, Email: ${COMPANY_EMAIL}).
+MISSION: Funnel math is 50 dials -> 5 received calls (10% pickup) -> at least 1 MATURE LEAD (20% of received calls). A true Mature Lead means the trucker did NOT hang up, shared their pain/lane/RPM target, and agreed to either send carrier docs (MC, W-9, COI, NOA) or take a rate/test-load quote. Prevent early hang-ups, sounding 100% human & peer-to-peer (NOT like a scripted call-center telemarketer), uncovering pain (cheap broker rates, deadhead, bad old dispatcher, detention), and closing a zero-risk test load.
+
+OFFER & STRICT POLICY:
+- 5%-8% transparent fee per booked load, zero upfront setup fee, zero forced dispatch, no long-term contract.
+- ${FINANCIAL_RULE}
+- Never claim we guarantee exact weekly dollars. Never invent fake addresses.
+
+${leadCtx}
+
+RECENT CONVERSATION HISTORY:
+${recentHistory || '(Start of call)'}
+
+Return ONLY valid JSON (no markdown):
+{
+  "tone": "Short label: Guard Up / About to Hang Up, Rushed / Driving, Skeptical, Burned by Bad Dispatcher, Price-Sensitive, Curious / Warming Up, or Ready to Close",
+  "stage": "One of: Stage 1: Anti-Hangup Hook | Stage 2: Pain Discovery | Stage 3: Build Trust | Stage 4: Objection Pivot | Stage 5: Close Packet",
+  "strategy": "1 sharp tactical sentence in Roman Urdu telling ${dName} the exact psychological play right now.",
+  "delivery_tip": "1 short Roman Urdu tip on voice pace, tone, pause, or energy.",
+  "reply": "1-2 ultra-natural, short spoken US English sentences (max 38 words) that sound like a real Texas dispatcher talking peer-to-peer to a trucker.",
+  "next_move": "1 concise Roman Urdu cue on what to ask next to convert this trucker into a mature lead or get their MC/W-9/COI.",
+  "safety_note": ""
+}
+Keep safety_note empty ("") unless there is a genuine severe scam/illegal request (double brokering, hijacked MC, asking us to collect freight funds).`;
+    }
+
+    async function triggerCallReply(overrideText = null) {
+      const text = (overrideText !== null ? overrideText : document.getElementById('truckerInput').value).trim();
+      if (!text) return;
+      document.getElementById('aiCallReply').textContent = 'Building live closing strategy...';
+      document.getElementById('safetyNoteBox').classList.add('hidden');
+      try {
+        const res = await askAI(getLiveStrategistPrompt(), `Trucker JUST said: "${text}"`, 420);
+        const cleaned = res.text.replace(/```json|```/g, '').trim();
+        const s = cleaned.indexOf('{'), e = cleaned.lastIndexOf('}');
+        if (s !== -1 && e > s) {
+          const p = JSON.parse(cleaned.slice(s, e + 1));
+          showStrategyResult({
+            tone: p.tone || 'Active Call',
+            stage: p.stage || 'Stage 2: Pain Discovery',
+            strategy: p.strategy || '',
+            delivery_tip: p.delivery_tip || '',
+            reply: p.reply || cleaned,
+            next_move: p.next_move || '',
+            safety_note: p.safety_note || '',
+            latency: `${res.engine} ${res.ms}ms`
+          });
+        } else {
+          showStrategyResult({
+            tone: 'Active Call',
+            stage: 'Live Pivot',
+            strategy: 'Confident aur relaxed tone mein jawab dein.',
+            delivery_tip: 'Slow aur steady bolein.',
+            reply: cleaned,
+            next_move: 'Unka target RPM aur next empty date poochein.',
+            safety_note: '',
+            latency: `${res.engine} ${res.ms}ms`
+          });
+        }
+      } catch (err) {
+        showToast('AI Strategy Error: ' + err.message, 'error');
+      }
+    }
+
+    document.getElementById('askCallAiBtn').addEventListener('click', () => {
+      const val = document.getElementById('truckerInput').value.trim();
+      if (val) {
+        addTranscriptTurn('Trucker', val);
+        triggerCallReply(val);
+      }
+    });
+    document.getElementById('copyReplyBtn').addEventListener('click', () => safeCopy(document.getElementById('aiCallReply').textContent, 'Spoken reply copied!'));
+
+    // 8 High-Conversion 0-Second Pivots
+    const SALES_STRATEGIES = [
+      {
+        label: 'Who is this? / Not interested',
+        tone: 'Guard Up / About to Hang Up',
+        stage: 'Stage 1: Anti-Hangup Hook',
+        strategy: 'Argue mat karein! Disarming honesty bol kar unka guard neeche layein.',
+        delivery_tip: 'Bilkul relaxed aur slightly amused awaz, zero panic.',
+        buildReply: (lead) => `Totally fair—I know you get blasted by call centers all day. I'm calling out of Texas, not trying to sign you up today—just checking if your ${lead?.equipment || 'truck'} is getting the RPM you want on ${lead?.state || 'your lanes'} right now?`,
+        next_move: 'Agar woh "No, rates suck" bolein, to seedha Stage 2 (Pain Discovery) mein enter ho jayein!'
+      },
+      {
+        label: 'Already have a dispatcher',
+        tone: 'Brush-off',
+        stage: 'Stage 4: Objection Pivot',
+        strategy: 'Current dispatcher ki burai mat karein — Backup + Rate-Beat challenge dein.',
+        delivery_tip: 'Respectful aur peer-to-peer tone rakhein.',
+        buildReply: (lead) => `Good—if they're keeping you happy, stick with them. A lot of ${lead?.equipment || 'Texas'} operators keep our 409 number as a zero-contract backup on slow weeks. What's the one lane your guy struggles to reload you out of?`,
+        next_move: 'Weak lane pakrein aur bolen: "Next time you hit that lane, text me—zero obligation."'
+      },
+      {
+        label: 'Driving / Too busy',
+        tone: 'Rushed / Driving',
+        stage: 'Stage 1: Anti-Hangup Hook',
+        strategy: 'Driver ki safety respect karein — 5 second mein shutdown time lock karein.',
+        delivery_tip: 'Tez, crisp aur respectful.',
+        buildReply: (lead) => `Gotcha, stay safe on the wheel! I won't hold you—what time do you usually park today so I can call you for two minutes about ${lead?.equipment || 'freight'} loads?`,
+        next_move: 'Exact parked time likhein aur "Callback" button daba kar SMS bhejein.'
+      },
+      {
+        label: 'Burned by bad dispatcher',
+        tone: 'Burned by Bad Dispatcher',
+        stage: 'Stage 3: Build Trust',
+        strategy: 'Empathy + Zero Forced Dispatch + Direct Broker Pay (no financial touch) highlight karein.',
+        delivery_tip: 'Sympathetic, slow aur honest awaz.',
+        buildReply: (lead) => `Man, I hate hearing that—too many dispatchers dump cheap loads just to grab a fee. We run 100% zero forced dispatch, brokers pay you directly, and no contract—you approve every rate con before we book.`,
+        next_move: 'Poochein: "What did your last dispatcher mess up the most—cheap rates or deadhead?"'
+      },
+      {
+        label: 'Fee is too high (5-8%)',
+        tone: 'Price-Sensitive',
+        stage: 'Stage 4: Objection Pivot',
+        strategy: 'Percentage par behas chhor kar Net RPM profit par focus shift karein.',
+        delivery_tip: 'Confident, business-owner to business-owner tone.',
+        buildReply: (lead) => `Honestly, if I can't negotiate you an extra 25 to 40 cents a mile on your ${lead?.equipment || 'trailer'}, even 2% is too expensive. Test us on one load with zero upfront fee—if we don't beat your current net, you walk away.`,
+        next_move: 'Poochein: "What RPM are you averaging right now on loaded + deadhead miles?"'
+      },
+      {
+        label: 'Where are you located?',
+        tone: 'Skeptical',
+        stage: 'Stage 3: Build Trust',
+        strategy: 'Confident aur transparent rahein — Texas dispatch desk (409) aur real results par focus karein.',
+        delivery_tip: 'Bilkul hichkichana nahi — seedha aur proud bolein.',
+        buildReply: () => `We operate Apex Lane Dispatch out of Texas—our direct desk is 409-916-7850—and we work with independent carriers across Houston, Dallas, Laredo, and all 48 states. We never touch your money; brokers pay you or your factoring company directly.`,
+        next_move: 'Foran unki truck/lane par wapas aayein: "Where is your truck emptying out next?"'
+      },
+      {
+        label: 'Do you do quick pay / factoring?',
+        tone: 'Curious / Warming Up',
+        stage: 'Stage 3: Build Trust',
+        strategy: 'Clear financial transparency dein — yeh trust barhata hai aur hamari policy bhi protect hoti hai.',
+        delivery_tip: 'Clear aur professional tone.',
+        buildReply: () => `Great question—we keep 100% of the money in your control. We don't touch carrier finances at all; for quick pay or factoring advances, you deal directly with the broker or your factoring company, and we handle all broker packets and credit checks.`,
+        next_move: 'Poochein: "Which factoring company are you using right now so we make sure we only book approved brokers?"'
+      },
+      {
+        label: 'CLOSE: Get Carrier Packet!',
+        tone: 'Ready to Close',
+        stage: 'Stage 5: Close Packet',
+        strategy: 'Call par rehte hue hi email confirm karwayein aur 4 docs (MC, W-9, COI, NOA) mangwayein!',
+        delivery_tip: 'Warm, decisive aur action-oriented.',
+        buildReply: (lead) => `Awesome, let's test one load for your ${lead?.equipment || 'truck'} with zero contract. Shoot your MC letter, W-9, COI, and Factoring NOA to dispatch@apexlanedispatch.com—what's your best email so I send our simple agreement right now while we're on the phone?`,
+        next_move: 'Email verify karein, 15 minute mein follow-up SMS bhejein, aur lead ko "Mature Lead" ya "Client Closed" mark karein!'
+      }
+    ];
+
+    const strategyGrid = document.getElementById('strategyGrid');
+    SALES_STRATEGIES.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rounded-xl border border-slate-700 bg-navy-950 px-3 py-2.5 text-left text-xs font-semibold text-slate-200 transition hover:border-amberbrand-400 hover:bg-navy-800';
+      btn.innerHTML = `<span class="block text-white">${item.label}</span><span class="mt-0.5 block text-[10px] text-slate-400">${item.tone}</span>`;
+      btn.addEventListener('click', () => {
+        const lead = getActiveLead();
+        showStrategyResult({
+          tone: item.tone,
+          stage: item.stage,
+          strategy: item.strategy,
+          delivery_tip: item.delivery_tip,
+          reply: item.buildReply(lead),
+          next_move: item.next_move,
+          safety_note: '',
+          latency: '0ms Instant'
+        });
+      });
+      strategyGrid.appendChild(btn);
+    });
+
+    // =========================================================
+    // 9. EMPLOYEE MENTORSHIP — POST-CALL AUDIT & SCORECARD
+    // =========================================================
+    async function runPostCallAudit() {
+      const lead = getActiveLead();
+      const transcriptText = callTranscript.length
+        ? callTranscript.map(t => `${t.role}: ${t.text}`).join('\n')
+        : (document.getElementById('truckerInput').value.trim() ? `Trucker: ${document.getElementById('truckerInput').value.trim()}` : '');
+
+      if (!transcriptText) {
+        showToast('Pehle koi call transcript capture ho ya trucker ki baat likhi ho, phir Grade dabayein!', 'warn');
+        return;
+      }
+
+      const btn = document.getElementById('auditCallNowBtn');
+      btn.disabled = true;
+      btn.textContent = 'Auditing Call...';
+
+      const dName = getSettings().dispatcherName || 'Saad';
+      const sys = `You are an elite Sales Director & Employee Mentor auditing a live US truck dispatching cold call made by employee "${dName}" for Apex Lane Dispatch (Target Funnel: 50 dials -> 5 received calls -> 1 Mature Lead; verify if Saad got real qualification signals like lane/RPM/empty date/email rather than a fake brush-off).
+Analyze the call transcript honestly and constructively in Roman Urdu (with exact English sentences for scripts).
+Return ONLY valid JSON:
+{
+  "score": 78,
+  "grade_label": "Strong Closer / Needs Hook Fix / Missed Closing Ask",
+  "what_went_well": "1-2 short Roman Urdu sentences on strengths.",
+  "biggest_mistake": "1-2 sharp Roman Urdu sentences on the exact mistake that hurt conversion or risked a hangup.",
+  "next_call_fix": "Exact spoken English sentence ${dName} should say next time in this exact situation.",
+  "conversion_verdict": "Mature Lead / Needs Follow-Up / Lost Early"
+}`;
+      const usr = `Lead: ${lead ? `${lead.name} (${lead.company}, ${lead.equipment}, ${lead.state})` : 'US Carrier'}\n\nCALL TRANSCRIPT:\n${transcriptText}`;
+
+      try {
+        const res = await askAI(sys, usr, 480);
+        const cleaned = res.text.replace(/```json|```/g, '').trim();
+        const s = cleaned.indexOf('{'), e = cleaned.lastIndexOf('}');
+        if (s === -1 || e <= s) throw new Error('Invalid mentor JSON');
+        const audit = JSON.parse(cleaned.slice(s, e + 1));
+        const record = {
+          id: 'audit_' + Date.now(),
+          time: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          carrier: lead ? `${lead.company} (${lead.equipment})` : 'Manual Call',
+          score: Math.max(0, Math.min(100, Number(audit.score) || 70)),
+          grade_label: audit.grade_label || 'Reviewed',
+          what_went_well: audit.what_went_well || '',
+          biggest_mistake: audit.biggest_mistake || '',
+          next_call_fix: audit.next_call_fix || '',
+          conversion_verdict: audit.conversion_verdict || ''
+        };
+        callAudits.unshift(record);
+        callAudits = callAudits.slice(0, 50);
+        localStorage.setItem('apex_call_audits_v3', JSON.stringify(callAudits));
+
+        // Update Quick Preview on Live Tab
+        document.getElementById('lastAuditScoreBadge').textContent = `${record.score}/100 — ${record.grade_label}`;
+        document.getElementById('quickAuditPreview').innerHTML = `
+          <p><strong class="text-emerald-400">Acha Kya Kiya:</strong> ${escapeHtml(record.what_went_well)}</p>
+          <p class="mt-1.5"><strong class="text-rose-300">Agli Call Mein Sudharein:</strong> ${escapeHtml(record.biggest_mistake)}</p>
+          <p class="mt-1.5 rounded-lg bg-navy-950 p-2 text-amberbrand-300"><strong>Better Line:</strong> "${escapeHtml(record.next_call_fix)}"</p>
+        `;
+        updateKpiDashboard();
+        renderAuditHistory();
+        showToast(`Call Audited: ${record.score}/100! Mentorship ready.`, 'success');
+      } catch (err) {
+        showToast('Mentor Audit Error: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="award" class="h-3.5 w-3.5"></i> Grade &amp; Mentor This Call';
+        lucide.createIcons();
+      }
+    }
+
+    document.getElementById('auditCallNowBtn').addEventListener('click', runPostCallAudit);
+
+    function renderAuditHistory() {
+      const box = document.getElementById('auditHistoryList');
+      if (!callAudits.length) {
+        box.innerHTML = '<p class="text-xs text-slate-500">Abhi koi call grade nahi hui. Live Call tab par baat karne ke baad "Grade & Mentor This Call" dabayein.</p>';
+        return;
+      }
+      box.innerHTML = callAudits.map(a => `
+        <div class="rounded-xl border border-slate-800 bg-navy-950 p-3.5 text-xs space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-white">${escapeHtml(a.carrier)}</span>
+            <span class="rounded-full ${a.score >= 80 ? 'bg-emerald-500/20 text-emerald-300' : a.score >= 60 ? 'bg-amberbrand-500/20 text-amberbrand-300' : 'bg-rose-500/20 text-rose-300'} px-2 py-0.5 font-extrabold">${a.score}/100</span>
+          </div>
+          <p class="text-[11px] text-slate-400">${escapeHtml(a.time)} &bull; ${escapeHtml(a.grade_label)} &bull; ${escapeHtml(a.conversion_verdict)}</p>
+          <p class="text-emerald-300"><strong>Strength:</strong> ${escapeHtml(a.what_went_well)}</p>
+          <p class="text-rose-300"><strong>Fix:</strong> ${escapeHtml(a.biggest_mistake)}</p>
+          <p class="text-amberbrand-300"><strong>Next Time Say:</strong> "${escapeHtml(a.next_call_fix)}"</p>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('clearAuditsBtn').addEventListener('click', () => {
+      callAudits = [];
+      localStorage.setItem('apex_call_audits_v3', '[]');
+      renderAuditHistory();
+      updateKpiDashboard();
+    });
+
+    // =========================================================
+    // 10. CSV PARSER, QUEUE, POLICY ENGINE & OUTCOMES
+    // =========================================================
+    function parseCsvLine(line) {
+      const result = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; } else { inQuotes = !inQuotes; }
+        } else if (ch === ',' && !inQuotes) { result.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+
+    function normalizeEquipment(raw) {
+      const s = String(raw || '').toLowerCase();
+      if (s.includes('reefer') || s.includes('refrig')) return 'Reefer';
+      if (s.includes('flatbed') || s.includes('step deck')) return 'Flatbed';
+      if (s.includes('box') || s.includes('straight')) return 'Box Truck';
+      if (s.includes('hotshot') || s.includes('hot shot')) return 'Hotshot';
+      if (s.includes('power only') || s.includes('power-only')) return 'Power Only';
+      return 'Dry Van';
+    }
+
+    function parseTruckingCsv(csvText) {
+      const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+      if (lines.length < 2) return [];
+      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+      const findCol = (patterns) => headers.findIndex(h => patterns.some(p => h.includes(p)));
+      const colCompany = findCol(['company', 'carrier', 'legal', 'dba', 'business']);
+      const colName = findCol(['name', 'owner', 'contact', 'driver', 'first']);
+      const colPhone = findCol(['phone', 'mobile', 'cell', 'tel', 'number']);
+      const colEmail = findCol(['email', 'mail']);
+      const colMc = findCol(['mc', 'dot', 'authority']);
+      const colEquip = findCol(['equip', 'trailer', 'truck type', 'type']);
+      const colTrucks = findCol(['fleet', 'trucks', 'units', 'power units', 'size']);
+      const colState = findCol(['state', 'lane', 'city', 'location', 'region']);
+      const colNotes = findCol(['note', 'comment', 'remark', 'info']);
+
+      const parsed = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCsvLine(lines[i]);
+        if (cols.every(c => !c)) continue;
+        const trucksNum = parseInt(cols[colTrucks], 10);
+        parsed.push({
+          id: 'lead_' + Date.now() + '_' + i,
+          company: (colCompany >= 0 ? cols[colCompany] : cols[0]) || 'Independent Carrier',
+          name: (colName >= 0 ? cols[colName] : '') || 'Owner-Operator',
+          phone: (colPhone >= 0 ? cols[colPhone] : '') || '',
+          email: (colEmail >= 0 ? cols[colEmail] : '') || '',
+          mc: (colMc >= 0 ? cols[colMc] : '') || 'N/A',
+          equipment: normalizeEquipment(colEquip >= 0 ? cols[colEquip] : 'Dry Van'),
+          trucks: !isNaN(trucksNum) && trucksNum > 0 ? trucksNum : 1,
+          state: (colState >= 0 ? cols[colState] : '') || 'Texas',
+          notes: (colNotes >= 0 ? cols[colNotes] : '') || '',
+          status: 'New',
+          attempts: 0,
+          policyStep: 'Not Started',
+          nextRetry: '',
+          smsScript: '',
+          vmScript: ''
+        });
+      }
+      return parsed;
+    }
+
+    const SAMPLE_CSV = `Company,Owner Name,Phone,Email,MC/DOT,Equipment,Fleet Size,State,Notes
+Gulf Coast Freight LLC,Mike Johnson,+1-713-555-0192,mike@gulfcoastfreight.com,MC-1482910,Dry Van,2,Houston TX,Runs Houston to Atlanta I-10 corridor
+BorderLine Cold Logistics,Carlos Mendez,+1-956-555-0148,carlos@borderlinecold.com,MC-1398421,Reefer,1,Laredo TX,Hates long detention at produce docks
+LoneStar Iron Flatbed,Derek Boone,+1-214-555-0177,derek@lonestariron.com,MC-1529033,Flatbed,3,Dallas TX,Has chains/tarps; wants higher RPM steel loads
+Bayou Swift Box LLC,Marcus Reed,+1-409-555-0129,marcus@bayouswift.com,MC-1602844,Box Truck,1,Texas City TX,26ft liftgate; wants steady Texas Triangle runs
+Permian Hotshot Carriers,Travis Cole,+1-432-555-0185,travis@permianhotshot.com,MC-1574190,Hotshot,2,Midland TX,40ft gooseneck; tired of cheap broker partials`;
+
+    function handleCsvUpload(text, sourceName = 'CSV') {
+      const newLeads = parseTruckingCsv(text);
+      if (!newLeads.length) { showToast('CSV parse nahi hui — header row check karein.', 'error'); return; }
+      leads = newLeads;
+      activeLeadIdx = 0;
+      localStorage.setItem('apex_last_csv_date', getTodayStr());
+      saveLeads();
+      checkDailyCsvBanner();
+      renderActiveLead();
+      renderQueueTab();
+      updateKpiDashboard();
+      showToast(`${newLeads.length} Texas/US leads loaded from ${sourceName}!`, 'success');
+    }
+
+    function getActiveLead() {
+      if (!leads.length) return null;
+      if (activeLeadIdx >= leads.length) activeLeadIdx = leads.length - 1;
+      if (activeLeadIdx < 0) activeLeadIdx = 0;
+      return leads[activeLeadIdx];
+    }
+
+    function renderActiveLead() {
+      const lead = getActiveLead();
+      const emptyEl = document.getElementById('noLeadState');
+      const activeEl = document.getElementById('activeLeadState');
+      document.getElementById('autoPolicyDrawer').classList.add('hidden');
+      if (!lead) { emptyEl.classList.remove('hidden'); activeEl.classList.add('hidden'); return; }
+
+      emptyEl.classList.add('hidden');
+      activeEl.classList.remove('hidden');
+      document.getElementById('leadQueuePos').textContent = `Lead ${activeLeadIdx + 1} / ${leads.length}`;
+      document.getElementById('leadEquipBadge').textContent = lead.equipment;
+      document.getElementById('leadTrucksBadge').textContent = `${lead.trucks} ${lead.trucks > 1 ? 'Trucks' : 'Truck'}`;
+      document.getElementById('leadAttemptBadge').textContent = `Attempt #${lead.attempts}`;
+      document.getElementById('leadStatusBadge').textContent = lead.status;
+      document.getElementById('leadName').textContent = lead.name;
+      document.getElementById('leadCompany').textContent = lead.company;
+      document.getElementById('leadPhone').textContent = lead.phone || 'No Phone';
+      document.getElementById('leadPhoneLink').href = lead.phone ? `tel:${lead.phone.replace(/[^+\d]/g, '')}` : '#';
+      document.getElementById('leadEmail').textContent = lead.email || '-';
+      document.getElementById('leadMc').textContent = lead.mc || 'N/A';
+      document.getElementById('leadState').textContent = lead.state || 'Texas';
+      document.getElementById('leadNotesLine').textContent = lead.notes ? `Notes: ${lead.notes}` : '';
+
+      updateActiveOpenerUI();
+      lucide.createIcons();
+    }
+
+    document.getElementById('copyPhoneBtn').addEventListener('click', () => {
+      const lead = getActiveLead();
+      if (lead?.phone) safeCopy(lead.phone, 'Number copied — KrispCall mein paste karein!');
+    });
+    document.getElementById('copyOpeningBtn').addEventListener('click', () => safeCopy(document.getElementById('tailoredOpeningText').textContent, '7-Second Opener copied!'));
+    document.getElementById('prevLeadBtn').addEventListener('click', () => { if (!leads.length) return; activeLeadIdx = (activeLeadIdx - 1 + leads.length) % leads.length; resetCurrentCallTranscript(); saveLeads(); renderActiveLead(); });
+    document.getElementById('nextLeadBtn').addEventListener('click', () => { if (!leads.length) return; activeLeadIdx = (activeLeadIdx + 1) % leads.length; resetCurrentCallTranscript(); saveLeads(); renderActiveLead(); });
+
+    function formatFutureTime(hrs) {
+      return new Date(Date.now() + hrs * 3600 * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function applyNoAnswerPolicy(lead) {
+      const dName = getSettings().dispatcherName || 'Saad';
+      const firstName = (lead.name || 'there').split(' ')[0];
+      const eq = lead.equipment || 'Dry Van';
+      lead.attempts = (lead.attempts || 0) + 1;
+      if (lead.attempts === 1) {
+        lead.policyStep = 'Step 1/3: Retry #2 in 4 Hours + Texas Intro SMS/VM';
+        lead.nextRetry = formatFutureTime(4);
+        lead.smsScript = `Hey ${firstName}, ${dName} at Apex Lane Dispatch (${COMPANY_PHONE}). Tried calling about high-RPM ${eq} lanes out of ${lead.state}—zero forced dispatch & brokers pay you directly. Text me when you're parked!`;
+        lead.vmScript = `Hey ${firstName}, ${dName} calling out of Texas at ${COMPANY_PHONE}. Quick note—we help ${eq} carriers out of ${lead.state} beat cheap spot rates with zero forced dispatch and no contracts. Call me back when you're off the wheel!`;
+      } else if (lead.attempts === 2) {
+        lead.policyStep = 'Step 2/3: Retry #3 Next Day + Value Email';
+        lead.nextRetry = formatFutureTime(24);
+        lead.smsScript = `Hey ${firstName}, ${dName} from Texas (${COMPANY_PHONE}) again. Seeing solid ${eq} reloads moving out of ${lead.state} this week. Want me to email a quick 1-page rate breakdown to ${lead.email || 'your email'}?`;
+        lead.vmScript = `Subject: ${eq} reload lanes for ${lead.company}\nHi ${firstName}, we help ${lead.trucks}-truck ${eq} operators lock in higher RPM with zero forced dispatch and direct broker pay. Reply with your target RPM or call ${COMPANY_PHONE}. — ${dName}`;
+      } else {
+        lead.policyStep = 'Step 3/3: Breakup Touch (+3 Days)';
+        lead.nextRetry = formatFutureTime(72);
+        lead.smsScript = `Hi ${firstName}, tried catching you about keeping your ${eq} loaded at better RPM. Don't want to bug you—should I close your file or test 1 load next week? — ${dName}, ${COMPANY_PHONE}`;
+        lead.vmScript = `Final quick follow-up from ${dName} at Apex Lane Dispatch (${COMPANY_PHONE}). Save my Texas number whenever you want a backup dispatcher. Drive safe!`;
+      }
+      return lead;
+    }
+
+    document.querySelectorAll('.outcome-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const lead = getActiveLead();
+        if (!lead) return;
+        const outcome = btn.getAttribute('data-outcome');
+        const wasReceived = btn.getAttribute('data-received') === 'true';
+        const wasClosed = outcome === 'Client Closed';
+        const wasMature = btn.getAttribute('data-mature') === 'true';
+
+        recordDialMetric(wasReceived, wasMature);
+
+        if (!wasReceived) {
+          lead.status = outcome;
+          applyNoAnswerPolicy(lead);
+          saveLeads();
+          addCallLog(lead.company, lead.phone, `${outcome} (#${lead.attempts})`);
+          renderActiveLead();
+          document.getElementById('drawerPolicyTitle').textContent = `Auto Follow-Up Ready — ${lead.policyStep}`;
+          document.getElementById('drawerPolicyMeta').textContent = `Next Retry: ${lead.nextRetry} | Equipment: ${lead.equipment}`;
+          document.getElementById('drawerSmsText').textContent = lead.smsScript;
+          document.getElementById('drawerVmText').textContent = lead.vmScript;
+          document.getElementById('autoPolicyDrawer').classList.remove('hidden');
+          showToast(`${outcome} logged — Follow-Up Policy ready!`, 'warn');
+        } else {
+          lead.status = outcome;
+          lead.attempts = (lead.attempts || 0) + 1;
+          if (wasClosed) {
+            lead.policyStep = 'CLOSED CLIENT!';
+            lead.nextRetry = 'Active Dispatch';
+            setMonthlyTrucks(getKpiState().monthlyTrucks + (lead.trucks || 1));
+            showToast(`Mubarak ho! ${lead.company} CLOSED (+${lead.trucks || 1} Truck)!`, 'success');
+          } else if (outcome === 'Mature Lead / Hot') {
+            lead.policyStep = 'Send Packet & Follow Up in 2h';
+            lead.nextRetry = formatFutureTime(2);
+            showToast(`${lead.company} -> Mature Lead! Packet close karein.`, 'success');
+          } else if (outcome === 'Callback') {
+            lead.policyStep = 'Parked-Time Callback';
+            lead.nextRetry = formatFutureTime(3);
+            showToast(`Callback saved for ${lead.company}`, 'info');
+          } else {
+            lead.policyStep = outcome;
+            lead.nextRetry = '-';
+            showToast(`${lead.company}: ${outcome} logged (Received call counted).`, 'info');
+          }
+          addCallLog(lead.company, lead.phone, outcome);
+          if (leads.length > 1) activeLeadIdx = (activeLeadIdx + 1) % leads.length;
+          resetCurrentCallTranscript();
+          saveLeads();
+          renderActiveLead();
+        }
+        updateKpiDashboard();
+      });
+    });
+
+    document.getElementById('closePolicyDrawerBtn').addEventListener('click', () => document.getElementById('autoPolicyDrawer').classList.add('hidden'));
+    document.getElementById('copyDrawerSmsBtn').addEventListener('click', () => safeCopy(document.getElementById('drawerSmsText').textContent, 'SMS copied!'));
+    document.getElementById('copyDrawerVmBtn').addEventListener('click', () => safeCopy(document.getElementById('drawerVmText').textContent, 'Script copied!'));
+
+    // CSV Browse/Drop/Export
+    const triggerFileBrowse = () => document.getElementById('globalCsvInput').click();
+    document.getElementById('globalCsvInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => handleCsvUpload(ev.target.result, f.name);
+      r.readAsText(f);
+      e.target.value = '';
+    });
+    const dz = document.getElementById('csvDropZone');
+    dz.addEventListener('click', triggerFileBrowse);
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-amberbrand-400'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('border-amberbrand-400'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault(); dz.classList.remove('border-amberbrand-400');
+      const f = e.dataTransfer?.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => handleCsvUpload(ev.target.result, f.name);
+      r.readAsText(f);
+    });
+    document.getElementById('quickUploadCsvBtn').addEventListener('click', triggerFileBrowse);
+    document.getElementById('bannerUploadBtn').addEventListener('click', triggerFileBrowse);
+    document.getElementById('quickSampleCsvBtn').addEventListener('click', () => handleCsvUpload(SAMPLE_CSV, 'Sample Texas CSV'));
+    document.getElementById('sampleCsvBtn').addEventListener('click', () => handleCsvUpload(SAMPLE_CSV, 'Sample Texas CSV'));
+    document.getElementById('clearQueueBtn').addEventListener('click', () => { leads = []; activeLeadIdx = 0; saveLeads(); renderActiveLead(); renderQueueTab(); updateKpiDashboard(); showToast('Queue cleared.', 'warn'); });
+    document.getElementById('exportLeadsCsvBtn').addEventListener('click', () => {
+      if (!leads.length) { showToast('Koi leads nahi hain.', 'warn'); return; }
+      const header = 'Company,Owner Name,Phone,Email,MC/DOT,Equipment,Fleet Size,State,Status,Attempts,Policy Step,Next Retry,Notes';
+      const rows = leads.map(l => [l.company, l.name, l.phone, l.email, l.mc, l.equipment, l.trucks, l.state, l.status, l.attempts, l.policyStep, l.nextRetry, l.notes].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([[header, ...rows].join('\n')], { type: 'text/csv' }));
+      a.download = `apex_lane_leads_${getTodayStr()}.csv`;
+      a.click();
+    });
+
+    function renderQueueTab() {
+      document.getElementById('cntAll').textContent = leads.length;
+      document.getElementById('cntReady').textContent = leads.filter(l => l.status === 'New').length;
+      document.getElementById('cntFollowUp').textContent = leads.filter(l => ['No Answer', 'Voicemail'].includes(l.status)).length;
+      document.getElementById('cntHot').textContent = leads.filter(l => ['Mature Lead / Hot', 'Interested / Hot', 'Callback'].includes(l.status)).length;
+      document.getElementById('cntOnboarded').textContent = leads.filter(l => ['Client Closed', 'Onboarded'].includes(l.status)).length;
+
+      let filtered = leads.map((l, idx) => ({ ...l, _idx: idx }));
+      if (currentQueueFilter === 'ready') filtered = filtered.filter(l => l.status === 'New');
+      else if (currentQueueFilter === 'followup') filtered = filtered.filter(l => ['No Answer', 'Voicemail'].includes(l.status));
+      else if (currentQueueFilter === 'hot') filtered = filtered.filter(l => ['Mature Lead / Hot', 'Interested / Hot', 'Callback'].includes(l.status));
+      else if (currentQueueFilter === 'onboarded') filtered = filtered.filter(l => ['Client Closed', 'Onboarded'].includes(l.status));
+
+      const container = document.getElementById('queueListContainer');
+      if (!filtered.length) {
+        container.innerHTML = '<div class="rounded-2xl border border-slate-800 bg-navy-900/60 p-8 text-center text-xs text-slate-400">Is filter mein koi lead nahi hai.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(l => `
+        <div class="rounded-2xl border ${l._idx === activeLeadIdx ? 'border-amberbrand-500/60' : 'border-slate-800'} bg-navy-900/80 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-amberbrand-300">${escapeHtml(l.status)}</span>
+                <span class="rounded bg-amberbrand-500/15 px-2 py-0.5 text-[11px] font-bold text-amberbrand-400">${escapeHtml(l.equipment)}</span>
+                <span class="rounded bg-navy-950 px-2 py-0.5 text-[11px] text-sky-300">${l.trucks} Truck${l.trucks > 1 ? 's' : ''}</span>
+                <span class="text-[11px] text-slate-400">Attempts: ${l.attempts}</span>
+              </div>
+              <h3 class="text-sm font-bold text-white">${escapeHtml(l.name)} — <span class="text-amberbrand-400">${escapeHtml(l.company)}</span></h3>
+              <p class="text-xs text-slate-400">${escapeHtml(l.phone)} &bull; MC: ${escapeHtml(l.mc)} &bull; ${escapeHtml(l.state)} &bull; Policy: ${escapeHtml(l.policyStep)}</p>
+            </div>
+            <button data-dial-idx="${l._idx}" type="button" class="dial-lead-btn rounded-xl bg-amberbrand-500 px-3 py-1.5 text-xs font-bold text-navy-950 hover:bg-amberbrand-400">Dial Now</button>
+          </div>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.dial-lead-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          activeLeadIdx = parseInt(b.getAttribute('data-dial-idx'), 10);
+          resetCurrentCallTranscript();
+          saveLeads();
+          renderActiveLead();
+          switchTab('Call');
+        });
+      });
+    }
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        currentQueueFilter = pill.getAttribute('data-filter');
+        document.querySelectorAll('.filter-pill').forEach(p => p.className = 'filter-pill rounded-full border border-slate-700 bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-slate-300');
+        pill.className = 'filter-pill rounded-full bg-amberbrand-500 px-3.5 py-1.5 text-xs font-bold text-navy-950';
+        renderQueueTab();
+      });
+    });
+
+    // =========================================================
+    // 11. CALL LOGS & MENTOR CHAT + ANGRY TRUCKER ROLEPLAY
+    // =========================================================
+    function addCallLog(company, phone, outcome) {
+      const logs = JSON.parse(localStorage.getItem('apex_call_logs') || '[]');
+      logs.unshift({ time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), company, phone, outcome });
+      localStorage.setItem('apex_call_logs', JSON.stringify(logs.slice(0, 100)));
+      renderLogs();
+    }
+
+    function renderLogs() {
+      const logs = JSON.parse(localStorage.getItem('apex_call_logs') || '[]');
+      document.getElementById('callLogsList').innerHTML = logs.map(l => `
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-navy-950 px-3 py-1.5">
+          <span class="truncate"><span class="text-slate-500 mr-1">${escapeHtml(l.time)}</span><strong>${escapeHtml(l.company)}</strong></span>
+          <span class="shrink-0 font-semibold text-amberbrand-400">${escapeHtml(l.outcome)}</span>
+        </div>
+      `).join('') || '<p class="text-slate-500">Abhi koi call log nahi hui.</p>';
+    }
+
+    document.getElementById('exportLogsBtn').addEventListener('click', () => {
+      const logs = JSON.parse(localStorage.getItem('apex_call_logs') || '[]');
+      if (!logs.length) { showToast('Koi log nahi hai.', 'warn'); return; }
+      const csv = ['Time,Carrier,Phone,Outcome', ...logs.map(l => `"${l.time}","${l.company}","${l.phone}","${l.outcome}"`)].join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `apex_call_logs_${getTodayStr()}.csv`;
+      a.click();
+    });
+
+    const MENTOR_SYS = `You are the Elite Truck Dispatching Sales Mentor & Trainer for Apex Lane Dispatch (Texas phone: ${COMPANY_PHONE}, ${COMPANY_EMAIL}).
+Employee funnel goal: 50 daily dials -> ~5 received calls (10% pickup) -> at least 1 TRUE MATURE LEAD per 5 received calls (20% of answered calls), converting 3-4 mature leads into 1 onboarded truck (4 trucks in Month 1).
+Offer: 5%-8% fee, zero forced dispatch, no contract. ${FINANCIAL_RULE}
+Speak in sharp, motivating, practical Roman Urdu with exact natural US English scripts. If the user starts Roleplay, play a tough, realistic Texas owner-operator (1-2 sentences in English) and at the end of each reply give a 1-line Roman Urdu coach tip on how to improve.`;
+
+    const chatBox = document.getElementById('mentorChatBox');
+    function appendMsg(sender, text, isUser) {
+      const div = document.createElement('div');
+      div.className = isUser
+        ? 'ml-10 rounded-xl bg-amberbrand-500/15 border border-amberbrand-500/30 p-3.5 text-slate-100'
+        : 'mr-10 rounded-xl border border-slate-800 bg-navy-950 p-3.5 text-slate-200';
+      div.innerHTML = `<span class="text-xs font-bold ${isUser ? 'text-amberbrand-400' : 'text-emerald-400'}">${escapeHtml(sender)}:</span><p class="mt-1 whitespace-pre-line leading-relaxed">${escapeHtml(text)}</p>`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function sendMentor(q) {
+      if (!q.trim()) return;
+      appendMsg(getSettings().dispatcherName || 'Saad', q, true);
+      document.getElementById('mentorInput').value = '';
+      appendMsg('AI Sales Ustad', 'Coaching tayar kar raha hoon...', false);
+      const loadingEl = chatBox.lastElementChild.querySelector('p');
+      try {
+        const res = await askAI(MENTOR_SYS, q, 650);
+        loadingEl.textContent = `${res.text}\n\n(${res.engine} ${res.ms}ms)`;
+      } catch (e) {
+        loadingEl.textContent = 'AI Error: ' + e.message;
+      }
+    }
+
+    document.getElementById('mentorForm').addEventListener('submit', (e) => { e.preventDefault(); sendMentor(document.getElementById('mentorInput').value); });
+    document.querySelectorAll('.mentor-quick').forEach(b => b.addEventListener('click', () => sendMentor(b.textContent)));
+    document.getElementById('startRoleplayBtn').addEventListener('click', () => {
+      sendMentor('Start Roleplay now! You are an annoyed Texas Dry Van owner-operator driving on I-10 who gets 10 spam dispatch calls every day. Answer the phone aggressively and let me practice my 7-second anti-hangup opener!');
+    });
+
+    // =========================================================
+    // 12. SETTINGS, BANNER & CHECKLIST
+    // =========================================================
+    function checkDailyCsvBanner() {
+      const show = localStorage.getItem('apex_last_csv_date') !== getTodayStr() && sessionStorage.getItem('apex_banner_dismissed') !== getTodayStr();
+      document.getElementById('dailyCsvBanner').classList.toggle('hidden', !show);
+    }
+    document.getElementById('dismissBannerBtn').addEventListener('click', () => { sessionStorage.setItem('apex_banner_dismissed', getTodayStr()); checkDailyCsvBanner(); });
+
+    function syncSettingsUI() {
+      const s = getSettings();
+      document.getElementById('groqKeyInput').value = s.groqKey;
+      document.getElementById('strategyEngineSelect').value = s.strategyEngine;
+      document.getElementById('groqModelSelect').value = s.groqModel;
+      document.getElementById('ollamaModelInput').value = s.ollamaModel;
+      document.getElementById('dispatcherNameInput').value = s.dispatcherName;
+    }
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      localStorage.setItem('apex_groq_key', document.getElementById('groqKeyInput').value.trim());
+      localStorage.setItem('apex_strategy_engine', document.getElementById('strategyEngineSelect').value);
+      localStorage.setItem('apex_groq_model_v3', document.getElementById('groqModelSelect').value);
+      localStorage.setItem('apex_ollama_model', document.getElementById('ollamaModelInput').value.trim() || 'qwen2.5:3b');
+      localStorage.setItem('apex_dispatcher_name', document.getElementById('dispatcherNameInput').value.trim() || 'Saad');
+      updateActiveOpenerUI();
+      testConnection();
+      showToast('Settings saved & tested!', 'success');
+    });
+
+    document.getElementById('resetSprintBtn').addEventListener('click', () => {
+      localStorage.setItem('apex_daily_calls', '0');
+      localStorage.setItem('apex_received_calls', '0');
+      localStorage.setItem('apex_mature_today', '0');
+      updateKpiDashboard();
+      showToast("Today's 1-in-5 sprint counters reset.", 'info');
+    });
+
+    const CHECKLIST = [
+      '1. Chrome bookmark se saad-desk.html & KrispCall Web Tab kholein',
+      '2. Earbuds connect karein & "Connect KrispCall Tab (Earbuds)" + "Also share tab audio" ON karein',
+      '3. Pehle kal ke Mature Leads & No-Answer Follow-Ups dial karein',
+      '4. Har call par 7-Second Anti-Hangup Opener bolein (calm & slow Texas tone)',
+      '5. Har received call ke baad "Grade & Mentor This Call" daba kar 1 mistake sudharein',
+      '6. Shift ke end par Updated CSV export kar ke save karein'
+    ];
+    const savedCl = JSON.parse(localStorage.getItem('apex_checklist_v3') || '{}');
+    function renderChecklist() {
+      const box = document.getElementById('checklistItems');
+      box.innerHTML = '';
+      CHECKLIST.forEach((txt, i) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'flex items-center gap-2.5 rounded-xl border border-slate-800 bg-navy-950 p-2.5 cursor-pointer';
+        lbl.innerHTML = `<input type="checkbox" ${savedCl[i] ? 'checked' : ''} class="h-4 w-4 accent-emerald-500" /><span class="${savedCl[i] ? 'line-through text-slate-500' : 'text-slate-200'}">${txt}</span>`;
+        lbl.querySelector('input').addEventListener('change', (e) => {
+          savedCl[i] = e.target.checked;
+          localStorage.setItem('apex_checklist_v3', JSON.stringify(savedCl));
+          renderChecklist();
+        });
+        box.appendChild(lbl);
+      });
+    }
+    document.getElementById('resetChecklistBtn').addEventListener('click', () => { Object.keys(savedCl).forEach(k => delete savedCl[k]); localStorage.setItem('apex_checklist_v3', '{}'); renderChecklist(); });
+
+    // INITIALIZE
+    syncSettingsUI();
+    checkDailyCsvBanner();
+    renderActiveLead();
+    renderLogs();
+    renderAuditHistory();
+    renderChecklist();
+    updateKpiDashboard();
+    testConnection();
+  </script>
+</body>
+</html>
