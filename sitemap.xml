@@ -2,13 +2,31 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://apexlanedispatch.com/</loc>
-    <lastmod>2026-11-20</lastmod>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://apexlanedispatch.com/blog/dry-van-dispatch-services-owner-operators.html</loc>
-    <lastmod>2026-11-20</lastmod>
+    <loc>https://apexlanedispatch.com/blog.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://apexlanedispatch.com/blog/texas-truck-dispatching-guide.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://apexlanedispatch.com/blog/best-texas-freight-lanes-owner-operators.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://apexlanedispatch.com/blog/how-to-avoid-cheap-freight-owner-operator-dispatch.html</loc>
+    <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
